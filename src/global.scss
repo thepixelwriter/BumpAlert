@@ -112,6 +112,53 @@ body.day-mode ion-tab-bar {
   --background: rgba(244, 247, 248, 0.94);
 }
 
+ion-modal.share-modal {
+  .share-card-content { --background: #0e131b; }
+  .share-map-preview { width: 100%; height: 240px; object-fit: cover; background: #17202c; }
+  .share-card-details { padding: 22px; color: #e2e8f0; }
+  .share-card-details h2 { margin: 14px 0 6px; }
+  .share-card-details p { color: #94a3b8; }
+  .share-card-details .coords { font-family: ui-monospace, monospace; }
+  .share-draft-item { margin: 0 0 18px; overflow: hidden; border: 1px solid rgba(148, 163, 184, .24); border-radius: 12px; background: #111a24; }
+  .share-draft-item .share-map-preview { display: block; height: auto; max-height: 360px; aspect-ratio: 4 / 3; }
+  .share-report-summary { display: grid; gap: 5px; padding: 14px; }
+  .share-report-summary p { margin: 0; overflow-wrap: anywhere; }
+  .share-report-summary a { color: #7dd3fc; }
+  .image-source, .share-count { margin: 5px 0 12px; color: #94a3b8; font-size: .72rem; }
+  .share-privacy-note, .share-warning { padding: 12px; border-radius: 10px; }
+  .share-privacy-note { border: 1px solid rgba(52, 211, 153, .35); background: rgba(16, 81, 62, .2); color: #d1fae5 !important; }
+  .share-warning { border-left: 3px solid #fbbf24; background: rgba(120, 72, 11, .18); color: #fff1bf !important; }
+  .share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .share-options ion-item { --background: #111a24; --color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .2); border-radius: 9px; }
+  .share-options ion-checkbox { --size: 22px; }
+  .share-location-controls { display: grid; gap: 6px; margin: 16px 0; color: #dce9e8; font-weight: 600; }
+  .share-location-controls > div, .share-language-controls, .quick-share-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+  .share-caption-editor { margin-top: 10px; --background: #111a24; --color: #f1f5f9; border: 1px solid rgba(148, 163, 184, .3); border-radius: 10px; }
+  .share-character-count { text-align: right; color: #a8b9c4; font-size: .75rem; }
+  .share-character-count.over-limit { color: #fca5a5; font-weight: 700; }
+  .authority-suggestions { margin: 16px 0; padding: 12px; border: 1px solid rgba(148, 163, 184, .2); border-radius: 10px; }
+  .authority-disclaimer, .share-manual-status { color: #a8b9c4; font-size: .72rem; }
+  .authority-suggestions ion-chip { max-width: 100%; height: auto; }
+  .authority-suggestions ion-chip ion-label { white-space: normal; }
+  .authority-suggestion { display: flex; align-items: center; gap: 6px; }
+  .share-actions { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .share-actions ion-button, .share-language-controls ion-button, .share-location-controls ion-button, .quick-share-buttons ion-button { min-height: 44px; }
+}
+
+body.day-mode ion-modal.share-modal .share-card-content { --background: #f4f7f8; }
+body.day-mode ion-modal.share-modal .share-card-details,
+body.day-mode ion-modal.share-modal .share-report-summary,
+body.day-mode ion-modal.share-modal .share-location-controls { color: #24323a; }
+body.day-mode ion-modal.share-modal .share-draft-item,
+body.day-mode ion-modal.share-modal .share-options ion-item,
+body.day-mode ion-modal.share-modal .share-caption-editor { --background: #fff; --color: #24323a; background: #fff; }
+body.day-mode ion-modal.share-modal .share-draft-item { background: #fff; }
+
+@media (max-width: 430px) {
+  ion-modal.share-modal .share-options { grid-template-columns: 1fr; }
+  ion-modal.share-modal .share-card-details { padding: 16px; }
+}
+
 /* Keyboard and assistive-technology users need the same clear affordances as touch users. */
 button:focus-visible,
 ion-button:focus-visible,
