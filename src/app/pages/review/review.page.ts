@@ -4,7 +4,15 @@ import { ToastController, AlertController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { HazardSeverity, PotholeReport, TelemetryCluster } from '../../models/pothole-report.model';
 import { TelemetryService } from '../../services/telemetry.service';
-import { GrievanceShareService } from '../../services/grievance-share.service';
+import {
+  AuthorityContact,
+  GrievanceShareService,
+  LocationPrecision,
+  ShareDraft,
+  ShareLanguage,
+  buildShareCaption,
+  countXCharacters,
+} from '../../services/grievance-share.service';
 import { LiveAcceleration, LiveGyroscope, LiveLocation, PermissionState, SensorDetectionService } from '../../services/sensor-detection.service';
 import { MapNavigationService } from '../../services/map-navigation.service';
 
@@ -49,8 +57,21 @@ export class ReviewPage implements OnInit, OnDestroy {
   motionPermission: PermissionState = 'unknown';
   locationPermission: PermissionState = 'unknown';
   isSharing = false;
-  selectedShareReport: PotholeReport | null = null;
-  sharePreviewUrl = '';
+  isCreatingShareDraft = false;
+  sharePreviewOpen = false;
+  selectedShareReports: PotholeReport[] = [];
+  selectedReportIds = new Set<string>();
+  shareDraft: ShareDraft | null = null;
+  shareCaption = '';
+  shareError: string | null = null;
+  shareLanguage: ShareLanguage = 'en';
+  locationPrecision: LocationPrecision = 'exact';
+  includeShareImage = true;
+  includeMapLinks = true;
+  authoritySuggestions: AuthorityContact[] = [];
+  isLoadingAuthorities = false;
+  authorityMessage: string | null = null;
+  safetyNow = Date.now();
 
   private clusterSub?: Subscription;
   private rawReportsSub?: Subscription;
@@ -65,6 +86,7 @@ export class ReviewPage implements OnInit, OnDestroy {
   private lastLocationLookupAt = 0;
   private lastLookupCoordinates: { latitude: number; longitude: number } | null = null;
   private compassSub?: Subscription;
+  private safetyTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly telemetryService: TelemetryService,
@@ -77,12 +99,19 @@ export class ReviewPage implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.safetyTimer = setInterval(() => {
+      this.safetyNow = Date.now();
+    }, 1000);
+
     this.clusterSub = this.telemetryService.clusters$.subscribe((clusters) => {
       this.clusters = clusters;
     });
 
     this.rawReportsSub = this.telemetryService.rawReports$.subscribe((reports) => {
       this.rawReports = reports;
+      this.selectedReportIds = new Set(
+        [...this.selectedReportIds].filter((id) => reports.some((report) => report.id === id)),
+      );
       this.totalHazardsCount = reports.length;
       this.alarmingCount = reports.filter((r) => r.severity === 'alarming').length;
       this.severeCount = reports.filter((r) => r.severity === 'severe').length;
@@ -145,10 +174,45 @@ export class ReviewPage implements OnInit, OnDestroy {
     if (this.impactPulseTimer) {
       clearTimeout(this.impactPulseTimer);
     }
+    if (this.safetyTimer) {
+      clearInterval(this.safetyTimer);
+    }
   }
 
-  get unsubmittedCount(): number {
-    return this.rawReports.filter((r) => r.status !== 'submitted').length;
+  get canInteractWithReports(): boolean {
+    const location = this.liveLocation;
+    return location?.speed !== null &&
+      location?.speed !== undefined &&
+      location.observedAt !== undefined &&
+      this.safetyNow - location.observedAt <= 10000 &&
+      location.speed * 3.6 <= 5;
+  }
+
+  get shareText(): string {
+    if (!this.shareDraft) {
+      return this.shareCaption.trim();
+    }
+    return this.grievanceShare.formatShareText(this.shareDraft, this.shareCaption, this.includeMapLinks);
+  }
+
+  get xCharacterCount(): number {
+    return countXCharacters(this.shareText);
+  }
+
+  get shareWarnings(): string[] {
+    if (!this.shareDraft) {
+      return [];
+    }
+    const warnings: string[] = [];
+    for (const item of this.shareDraft.items) {
+      if (item.addressLookupError) warnings.push(item.addressLookupError);
+      if (item.imageError) warnings.push(item.imageError);
+    }
+    return warnings;
+  }
+
+  get hasMissingShareImages(): boolean {
+    return this.shareDraft?.items.some((item) => !item.imageDataUrl) ?? false;
   }
 
   graphHeight(sample: number): number {
@@ -289,45 +353,309 @@ export class ReviewPage implements OnInit, OnDestroy {
     // Moved to Settings page — no-op kept for backward compat
   }
 
+  isReportSelected(reportId: string): boolean {
+    return this.selectedReportIds.has(reportId);
+  }
+
+  toggleShareSelection(reportId: string, selected: boolean): void {
+    if (!this.canInteractWithReports) {
+      return;
+    }
+    const next = new Set(this.selectedReportIds);
+    if (selected) {
+      next.add(reportId);
+    } else {
+      next.delete(reportId);
+    }
+    this.selectedReportIds = next;
+  }
+
+  selectClusterForSharing(event: Event, cluster: TelemetryCluster): void {
+    event.stopPropagation();
+    if (!this.canInteractWithReports) {
+      return;
+    }
+    this.selectedReportIds = new Set([
+      ...this.selectedReportIds,
+      ...cluster.reports.map((report) => report.id),
+    ]);
+  }
+
   async shareGrievance(event: Event, report: PotholeReport): Promise<void> {
     event.stopPropagation();
-    this.selectedShareReport = report;
-    try {
-      this.sharePreviewUrl = await this.grievanceShare.generateGrievanceCardDataUrl(report);
-    } catch {
-      this.sharePreviewUrl = this.grievanceShare.getStaticMapUrl(report.latitude, report.longitude, 640, 360, 'satellite');
+    await this.openSharePreview([report]);
+  }
+
+  async shareSelectedReports(): Promise<void> {
+    const selected = this.rawReports.filter((report) => this.selectedReportIds.has(report.id));
+    await this.openSharePreview(selected);
+  }
+
+  private async openSharePreview(reports: PotholeReport[]): Promise<void> {
+    if (!this.canInteractWithReports) {
+      await this.presentToast('Sharing is available when a fresh GPS speed reading is at or below 5 km/h.');
+      return;
+    }
+    if (!reports.length) {
+      return;
+    }
+
+    this.selectedShareReports = [...reports];
+    this.sharePreviewOpen = true;
+    this.shareLanguage = 'en';
+    this.locationPrecision = 'exact';
+    this.includeShareImage = true;
+    this.includeMapLinks = true;
+    this.authoritySuggestions = [];
+    this.authorityMessage = null;
+    this.shareCaption = '';
+    this.shareDraft = null;
+    await this.loadShareDraft();
+  }
+
+  retryShareDraft(): void {
+    if (this.canInteractWithReports) {
+      void this.loadShareDraft();
     }
   }
 
-  closeShareCard(): void {
-    this.selectedShareReport = null;
-    this.sharePreviewUrl = '';
+  private async loadShareDraft(resetCaption = false): Promise<void> {
+    if (!this.selectedShareReports.length) {
+      return;
+    }
+    const previousDraft = this.shareDraft;
+    const preserveEditedCaption = !resetCaption && Boolean(previousDraft && this.shareCaption !== previousDraft.caption);
+    const editedCaption = this.shareCaption;
+    this.isCreatingShareDraft = true;
+    this.shareError = null;
+    try {
+      this.shareDraft = await this.grievanceShare.createDraft(
+        this.selectedShareReports,
+        this.shareLanguage,
+        this.locationPrecision,
+      );
+      this.shareCaption = preserveEditedCaption ? editedCaption : this.shareDraft.caption;
+    } catch (error) {
+      this.shareError = error instanceof Error ? error.message : 'The share preview could not be prepared.';
+    } finally {
+      this.isCreatingShareDraft = false;
+    }
+  }
+
+  async setLocationPrecision(precision: LocationPrecision): Promise<void> {
+    if (this.locationPrecision === precision || !this.canInteractWithReports) {
+      return;
+    }
+    const hadCustomCaption = Boolean(this.shareDraft && this.shareCaption !== this.shareDraft.caption);
+    this.locationPrecision = precision;
+    this.authoritySuggestions = [];
+    this.authorityMessage = null;
+    await this.loadShareDraft(true);
+    if (hadCustomCaption) {
+      await this.presentToast('Caption reset to match the selected location precision. Add any custom wording again.');
+    }
+  }
+
+  async setShareLanguage(language: ShareLanguage): Promise<void> {
+    if (!this.shareDraft || !this.canInteractWithReports) {
+      return;
+    }
+    this.shareLanguage = language;
+    this.authoritySuggestions = [];
+    this.authorityMessage = null;
+    this.shareCaption = buildShareCaption(this.shareDraft.items, language, this.locationPrecision);
+    this.shareDraft = { ...this.shareDraft, language, caption: this.shareCaption };
+    await this.loadShareDraft(true);
+  }
+
+  resetShareCaption(): void {
+    if (this.shareDraft && this.canInteractWithReports) {
+      this.shareCaption = buildShareCaption(this.shareDraft.items, this.shareLanguage, this.locationPrecision);
+      this.shareDraft = { ...this.shareDraft, caption: this.shareCaption };
+      this.authoritySuggestions = [];
+    }
+  }
+
+  clearShareCaption(): void {
+    if (!this.canInteractWithReports) {
+      return;
+    }
+    this.shareCaption = '';
+    this.authoritySuggestions = [];
+  }
+
+  async suggestAuthority(): Promise<void> {
+    if (!this.shareDraft || !this.canInteractWithReports) {
+      return;
+    }
+    this.isLoadingAuthorities = true;
+    this.authorityMessage = null;
+    try {
+      const suggestions = await this.grievanceShare.getAuthoritySuggestions(this.shareDraft);
+      const existingIds = new Set(this.authoritySuggestions.map((authority) => authority.id));
+      const newSuggestions = suggestions.filter((authority) => !existingIds.has(authority.id));
+      if (!newSuggestions.length) {
+        this.authorityMessage = suggestions.length
+          ? 'All verified suggestions are already included.'
+          : 'No verified authority contact is listed for this area.';
+        return;
+      }
+      this.authoritySuggestions = [...this.authoritySuggestions, ...newSuggestions];
+      const authorityText = newSuggestions.map((authority) => `${authority.name}: ${authority.value}`).join('\n');
+      this.shareCaption = [this.shareCaption.trim(), authorityText].filter(Boolean).join('\n\n');
+    } catch (error) {
+      this.authorityMessage = error instanceof Error
+        ? `Authority suggestions could not be loaded: ${error.message}`
+        : 'Authority suggestions could not be loaded.';
+    } finally {
+      this.isLoadingAuthorities = false;
+    }
+  }
+
+  removeAuthoritySuggestion(authority: AuthorityContact): void {
+    if (!this.canInteractWithReports) {
+      return;
+    }
+    const line = `${authority.name}: ${authority.value}`;
+    this.authoritySuggestions = this.authoritySuggestions.filter((item) => item.id !== authority.id);
+    this.shareCaption = this.shareCaption
+      .split('\n')
+      .filter((captionLine) => captionLine.trim() !== line)
+      .join('\n')
+      .trim();
+  }
+
+  closeSharePreview(): void {
+    this.sharePreviewOpen = false;
+    this.selectedShareReports = [];
+    this.shareDraft = null;
+    this.shareCaption = '';
+    this.shareError = null;
   }
 
   async continueShare(): Promise<void> {
-    if (!this.selectedShareReport) return;
+    if (!this.shareDraft || !this.canInteractWithReports) {
+      await this.presentToast('Sharing is disabled while moving or when a fresh safe-speed reading is unavailable.');
+      return;
+    }
     this.isSharing = true;
-
     try {
-      await this.grievanceShare.shareGrievance(this.selectedShareReport);
-      const toast = await this.toastCtrl.create({
-        message: 'Grievance card ready for sharing and civic tagging',
-        duration: 2500,
-        position: 'bottom',
-      });
-      await toast.present();
+      const result = await this.grievanceShare.shareViaSystem(
+        this.shareDraft,
+        this.shareCaption,
+        this.includeShareImage,
+        this.includeMapLinks,
+      );
+      const message = result.disposition === 'target-selected'
+        ? 'Review the draft in the selected app and finish sharing there. BumpAlert will not post it for you.'
+        : 'Share sheet closed. No report status was changed.';
+      await this.presentToast(message);
+      if (result.cleanupWarning) {
+        await this.presentToast(result.cleanupWarning, 4000);
+      }
     } catch (error) {
-      console.warn('Grievance share failed', error);
+      await this.presentToast(error instanceof Error ? error.message : 'The share could not be opened.');
     } finally {
       this.isSharing = false;
-      this.closeShareCard();
     }
+  }
+
+  async openQuickShare(platform: 'x' | 'whatsapp' | 'telegram'): Promise<void> {
+    if (!this.shareDraft || !this.canInteractWithReports) {
+      return;
+    }
+    if (platform === 'x' && this.xCharacterCount > 280) {
+      await this.presentToast('The X draft is over 280 weighted characters. Edit the caption first.');
+      return;
+    }
+    const url = this.grievanceShare.getQuickShareUrl(
+      platform,
+      this.shareDraft,
+      this.shareCaption,
+      this.includeMapLinks,
+    );
+    const opened = this.grievanceShare.openQuickShare(url);
+    await this.presentToast(
+      opened
+        ? 'A draft opened. Review and submit it yourself in the selected app or website.'
+        : 'The target could not be opened. Copy the text and paste it into your preferred app.',
+    );
+  }
+
+  async openFacebookDraft(): Promise<void> {
+    if (!this.shareDraft || !this.canInteractWithReports) {
+      return;
+    }
+    const opened = this.grievanceShare.openQuickShare('https://www.facebook.com/');
+    try {
+      await this.grievanceShare.copyToClipboard(this.shareText);
+    } catch (error) {
+      await this.presentToast(
+        `${error instanceof Error ? error.message : 'The caption could not be copied.'}${opened ? ' Facebook is open; copy the caption manually from the preview.' : ''}`,
+      );
+      return;
+    }
+    await this.presentToast(
+      opened
+        ? 'Caption copied. Paste it into Facebook and review it before submitting.'
+        : 'Caption copied. Open Facebook and paste it there when you are ready.',
+    );
+  }
+
+  async copyShareText(): Promise<void> {
+    await this.copyShareValue(this.shareText, 'Draft text copied.');
+  }
+
+  async copyShareLinks(): Promise<void> {
+    const links = this.shareDraft?.items.map((item) => item.mapsLink).join('\n') ?? '';
+    if (!links) {
+      await this.presentToast('There is no Maps link in this draft.');
+      return;
+    }
+    await this.copyShareValue(links, 'Maps link copied.');
+  }
+
+  openMapsLink(event: Event, url: string): void {
+    event.preventDefault();
+    if (!this.canInteractWithReports || this.isSharing) {
+      return;
+    }
+    if (!this.grievanceShare.openQuickShare(url)) {
+      void this.presentToast('The Maps link could not be opened. Copy the link instead.');
+    }
+  }
+
+  private async copyShareValue(value: string, successMessage: string): Promise<void> {
+    if (!this.canInteractWithReports) {
+      return;
+    }
+    try {
+      await this.grievanceShare.copyToClipboard(value);
+      await this.presentToast(successMessage);
+    } catch (error) {
+      await this.presentToast(error instanceof Error ? error.message : 'The text could not be copied.');
+    }
+  }
+
+  async markSelectedAsShared(): Promise<void> {
+    if (!this.canInteractWithReports || !this.selectedShareReports.length) {
+      return;
+    }
+    this.telemetryService.markShared(this.selectedShareReports.map((report) => report.id));
+    await this.presentToast('Status updated to Shared by you.');
+    this.closeSharePreview();
+    this.selectedReportIds = new Set();
+  }
+
+  private async presentToast(message: string, duration = 3000): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration, position: 'bottom' });
+    await toast.present();
   }
 
   showOnMap(): void { void this.router.navigateByUrl('/map'); }
 
   exportRecords(format: 'json' | 'csv'): void {
-    if (!this.rawReports.length) return;
+    if (!this.canInteractWithReports || !this.rawReports.length) return;
     const fields = ['id', 'timestamp', 'latitude', 'longitude', 'severity', 'status', 'gForce'];
     const content = format === 'json'
       ? JSON.stringify(this.rawReports, null, 2)
@@ -342,47 +670,20 @@ export class ReviewPage implements OnInit, OnDestroy {
 
   confirmReport(event: Event, id: string): void {
     event.stopPropagation();
+    if (!this.canInteractWithReports) return;
     this.telemetryService.confirmReport(id);
   }
 
   dismissReport(event: Event, id: string): void {
     event.stopPropagation();
+    if (!this.canInteractWithReports) return;
     this.telemetryService.dismissReport(id);
   }
 
-  async submitCluster(cluster: TelemetryCluster): Promise<void> {
-    const ids = cluster.reports.map((r) => r.id);
-    this.telemetryService.markSubmitted(ids);
-
-    const toast = await this.toastCtrl.create({
-      message: `${ids.length} road hazards marked as submitted to agency portal`,
-      duration: 3000,
-      position: 'bottom',
-    });
-    await toast.present();
-  }
-
-  async submitAllHazards(): Promise<void> {
-    const unsubmitted = this.rawReports.filter((r) => r.status !== 'submitted');
-    if (unsubmitted.length === 0) return;
-
-    const alert = await this.alertCtrl.create({
-      header: 'Report All Road Hazards',
-      message: `Submit all ${unsubmitted.length} geotagged impact detections to the civic highway agency (PWD / NHAI)?`,
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Report All',
-          handler: () => {
-            this.telemetryService.markSubmitted(unsubmitted.map((r) => r.id));
-          },
-        },
-      ],
-    });
-    await alert.present();
-  }
-
   async clearAllData(): Promise<void> {
+    if (!this.canInteractWithReports) {
+      return;
+    }
     const alert = await this.alertCtrl.create({
       header: 'Clear All Telemetry',
       message: 'Remove all recorded impact detections and start fresh with 0 reports?',
@@ -392,6 +693,10 @@ export class ReviewPage implements OnInit, OnDestroy {
           text: 'Clear All',
           role: 'destructive',
           handler: () => {
+            if (!this.canInteractWithReports) {
+              void this.presentToast('Clearing is disabled while moving or without a fresh safe-speed reading.');
+              return;
+            }
             this.telemetryService.clearAll();
             this.expandedClusterIds.clear();
             void this.toastCtrl.create({

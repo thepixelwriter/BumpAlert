@@ -2,7 +2,7 @@
 export type HazardSeverity = 'moderate' | 'severe' | 'alarming';
 
 /** Lifecycle state of a detected event as it moves through the review flow. */
-export type ReportStatus = 'pending' | 'confirmed' | 'dismissed' | 'submitted';
+export type ReportStatus = 'pending' | 'confirmed' | 'dismissed' | 'submitted' | 'shared';
 
 /** A single pothole/bump detection event captured by the accelerometer + GPS. */
 export interface PotholeReport {
@@ -13,6 +13,8 @@ export interface PotholeReport {
   timestamp: number;
   /** Peak G-force recorded for this event. */
   gForce: number;
+  /** Optional classification; events without one remain generic road anomalies. */
+  hazardType?: string;
   severity: HazardSeverity;
   status: ReportStatus;
 }

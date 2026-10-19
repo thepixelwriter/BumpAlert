@@ -49,6 +49,7 @@ export interface LiveLocation {
   accuracy: number | null;
   speed: number | null;
   altitude: number | null;
+  observedAt?: number;
 }
 
 @Injectable({
@@ -270,6 +271,7 @@ export class SensorDetectionService implements OnDestroy {
             accuracy: position.coords.accuracy,
             speed: position.coords.speed,
             altitude: position.coords.altitude,
+            observedAt: Date.now(),
           });
           this.recordElevation(position.coords.altitude, position.coords.speed, position.coords.accuracy);
         },
@@ -465,6 +467,13 @@ export class SensorDetectionService implements OnDestroy {
     const idSet = new Set(ids);
     this.setReports(
       this.pendingReportsSubject.value.map((r) => (idSet.has(r.id) ? { ...r, status: 'submitted' } : r)),
+    );
+  }
+
+  markShared(ids: string[]): void {
+    const idSet = new Set(ids);
+    this.setReports(
+      this.pendingReportsSubject.value.map((r) => (idSet.has(r.id) ? { ...r, status: 'shared' } : r)),
     );
   }
 

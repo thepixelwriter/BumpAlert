@@ -4,6 +4,10 @@ export interface GeocodeResult {
   latitude: number;
   longitude: number;
   placeId?: string;
+  area?: string;
+  city?: string;
+  state?: string;
+  countryCode?: string;
 }
 
 /** A point along a computed driving route. */

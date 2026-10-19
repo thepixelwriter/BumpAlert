@@ -94,6 +94,47 @@ export class MapNavigationService implements OnDestroy {
     });
   }
 
+  async reverseGeocode(latitude: number, longitude: number): Promise<GeocodeResult | null> {
+    const maps = await this.googleMapsLoader.load();
+    const geocoder = new maps.Geocoder();
+
+    return new Promise<GeocodeResult | null>((resolve, reject) => {
+      geocoder.geocode({ location: { lat: latitude, lng: longitude } }, (results, status) => {
+        if (status === 'ZERO_RESULTS') {
+          resolve(null);
+          return;
+        }
+
+        const result = results?.[0];
+        if (status !== 'OK' || !result) {
+          reject(new Error(`Reverse geocoding failed with status ${status}`));
+          return;
+        }
+
+        const component = (type: string) =>
+          result.address_components.find((item) => item.types.includes(type));
+        const area =
+          component('neighborhood')?.long_name ??
+          component('sublocality_level_1')?.long_name ??
+          component('sublocality')?.long_name;
+        const city =
+          component('locality')?.long_name ??
+          component('postal_town')?.long_name ??
+          component('administrative_area_level_2')?.long_name;
+
+        resolve({
+          label: result.formatted_address,
+          latitude,
+          longitude,
+          area,
+          city,
+          state: component('administrative_area_level_1')?.long_name,
+          countryCode: component('country')?.short_name,
+        });
+      });
+    });
+  }
+
   private async resolvePlace(placeId: string, label: string): Promise<GeocodeResult> {
     const maps = await this.googleMapsLoader.load();
     const geocoder = new maps.Geocoder();

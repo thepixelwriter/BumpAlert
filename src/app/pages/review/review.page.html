@@ -116,6 +116,10 @@
       </div>
     </section>
 
+    <p class="sharing-safety-note" *ngIf="!canInteractWithReports" role="status">
+      Sharing, editing, exporting, and clearing are disabled until GPS reports a fresh speed at or below 5 km/h.
+    </p>
+
     <!-- Section Header (corrected radii to radius) -->
     <div class="section-title-wrapper">
       <div>
@@ -194,11 +198,11 @@
                   size="small"
                   fill="clear"
                   class="submit-cluster-btn"
-                  (click)="$event.stopPropagation(); submitCluster(cluster)"
-                  [disabled]="cluster.status === 'submitted'"
+                  (click)="selectClusterForSharing($event, cluster)"
+                  [disabled]="!canInteractWithReports"
                 >
-                  <ion-icon slot="start" name="checkmark-done-outline"></ion-icon>
-                  Report Zone
+                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+                  Select zone
                 </ion-button>
               </div>
             </div>
@@ -231,12 +235,19 @@
 
               <!-- Right: Actions Flexbox -->
               <div class="entry-actions-col">
+                <ion-checkbox
+                  [checked]="isReportSelected(report.id)"
+                  [disabled]="!canInteractWithReports"
+                  (ionChange)="toggleShareSelection(report.id, $event.detail.checked)"
+                  [attr.aria-label]="'Select report from ' + (report.timestamp | date: 'medium') + ' for sharing'"
+                ></ion-checkbox>
                 <ion-button
                   size="small"
                   fill="outline"
                   class="grievance-share-btn"
                   [ngClass]="'share-' + report.severity"
                   (click)="shareGrievance($event, report)"
+                  [disabled]="!canInteractWithReports"
                 >
                   <ion-icon slot="start" name="share-social-outline"></ion-icon>
                   Share
@@ -247,7 +258,7 @@
                   fill="clear"
                   class="item-icon-action-btn btn-confirm"
                   (click)="confirmReport($event, report.id)"
-                  [disabled]="report.status === 'confirmed' || report.status === 'submitted'"
+                  [disabled]="!canInteractWithReports || report.status === 'confirmed' || report.status === 'submitted'"
                   title="Confirm Detection"
                 >
                   <ion-icon slot="icon-only" name="checkmark-circle-outline"></ion-icon>
@@ -258,6 +269,7 @@
                   fill="clear"
                   class="item-icon-action-btn btn-dismiss"
                   (click)="dismissReport($event, report.id)"
+                  [disabled]="!canInteractWithReports"
                   title="Dismiss Detection"
                 >
                   <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
@@ -274,27 +286,29 @@
     <!-- BOTTOM ACTION AREA: Clear current session and report current detections -->
     <div class="bottom-action-panel">
       <div class="export-actions" *ngIf="rawReports.length > 0">
-        <ion-button fill="clear" (click)="exportRecords('csv')"><ion-icon slot="start" name="download-outline"></ion-icon>CSV</ion-button>
-        <ion-button fill="clear" (click)="exportRecords('json')"><ion-icon slot="start" name="code-slash-outline"></ion-icon>JSON</ion-button>
+        <ion-button fill="clear" (click)="exportRecords('csv')" [disabled]="!canInteractWithReports"><ion-icon slot="start" name="download-outline"></ion-icon>CSV</ion-button>
+        <ion-button fill="clear" (click)="exportRecords('json')" [disabled]="!canInteractWithReports"><ion-icon slot="start" name="code-slash-outline"></ion-icon>JSON</ion-button>
       </div>
       <ion-button
         *ngIf="rawReports.length > 0"
         fill="clear"
         class="bottom-reset-btn"
         (click)="clearAllData()"
+        [disabled]="!canInteractWithReports"
       >
         <ion-icon slot="start" name="trash-outline"></ion-icon>
         Clear Data
       </ion-button>
 
       <ion-button
+        *ngIf="selectedReportIds.size > 0"
         fill="solid"
         class="bottom-report-all-btn"
-        (click)="submitAllHazards()"
-        [disabled]="rawReports.length === 0 || unsubmittedCount === 0"
+        (click)="shareSelectedReports()"
+        [disabled]="!canInteractWithReports"
       >
-        <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
-        Report All Hazards ({{ unsubmittedCount }})
+        <ion-icon slot="start" name="share-social-outline"></ion-icon>
+        Share selected ({{ selectedReportIds.size }})
       </ion-button>
     </div>
 
@@ -308,17 +322,142 @@
   <ion-button size="small" (click)="enableMotionSensing()">Enable</ion-button>
 </div>
 
-<ion-modal [isOpen]="!!selectedShareReport" (didDismiss)="closeShareCard()" class="share-modal">
+<ion-modal [isOpen]="sharePreviewOpen" (didDismiss)="closeSharePreview()" class="share-modal">
   <ng-template>
-    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Share detection</ion-title><ion-buttons slot="end"><ion-button (click)="closeShareCard()">Close</ion-button></ion-buttons></ion-toolbar></ion-header>
-    <ion-content class="share-card-content" *ngIf="selectedShareReport as report">
-      <img class="share-map-preview" [src]="sharePreviewUrl" alt="Satellite preview of the detected location" />
-      <div class="share-card-details">
-        <span class="entry-tier-badge" [ngClass]="'badge-' + report.severity">{{ report.severity | uppercase }} ANOMALY</span>
-        <h2>{{ report.gForce | number: '1.2-2' }} G impact</h2>
-        <p>{{ report.timestamp | date: 'medium' }}</p>
-        <p class="coords">{{ report.latitude | number: '1.6-6' }}, {{ report.longitude | number: '1.6-6' }}</p>
-        <ion-button expand="block" (click)="continueShare()" [disabled]="isSharing"><ion-spinner *ngIf="isSharing"></ion-spinner><span *ngIf="!isSharing">Continue to share</span></ion-button>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-title>Share preview</ion-title>
+        <ion-buttons slot="end"><ion-button (click)="closeSharePreview()">Close</ion-button></ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="share-card-content">
+      <div class="share-card-details" *ngIf="isCreatingShareDraft" role="status">
+        Preparing a private draft. Nothing is shared until you choose an action below.
+        <ion-spinner></ion-spinner>
+      </div>
+      <div class="share-card-details" *ngIf="shareError" role="alert">
+        <p>{{ shareError }}</p>
+        <ion-button fill="outline" (click)="retryShareDraft()" [disabled]="!canInteractWithReports">Retry preview</ion-button>
+      </div>
+      <div class="share-card-details" *ngIf="shareDraft as draft">
+        <p class="share-privacy-note">This draft stays on your device until you choose a share or copy action. BumpAlert never submits it for you.</p>
+        <p class="share-count">{{ draft.items.length }} {{ draft.items.length === 1 ? 'report' : 'reports' }} selected</p>
+
+        <div class="share-draft-item" *ngFor="let item of draft.items">
+          <img
+            class="share-map-preview"
+            *ngIf="includeShareImage && item.imageDataUrl"
+            [src]="item.imageDataUrl"
+            [alt]="'Share image for ' + item.hazardType + ' at ' + (item.address || item.latitude + ', ' + item.longitude)"
+          />
+          <p class="image-source" *ngIf="includeShareImage && item.imageDataUrl">
+            {{ item.imageSource === 'street-view' ? 'Street View image' : 'Satellite image' }}
+          </p>
+          <div class="share-report-summary">
+            <span class="entry-tier-badge" [ngClass]="'badge-' + item.severity">{{ item.severity | uppercase }} · {{ item.hazardType }}</span>
+            <p>{{ item.timestamp | date: 'medium' }} · {{ item.gForce | number: '1.2-2' }} G</p>
+            <p>{{ item.address || 'Address unavailable' }}</p>
+            <p class="coords">{{ item.latitude | number: '1.3-6' }}, {{ item.longitude | number: '1.3-6' }}</p>
+            <a
+              *ngIf="includeMapLinks"
+              [href]="item.mapsLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-disabled]="!canInteractWithReports || isSharing"
+              (click)="openMapsLink($event, item.mapsLink)"
+            >Preview Maps link</a>
+          </div>
+        </div>
+
+        <p class="share-warning" *ngFor="let warning of shareWarnings" role="status">{{ warning }}</p>
+
+        <div class="share-options">
+          <ion-item lines="none">
+            <ion-checkbox
+              slot="start"
+              [checked]="includeShareImage"
+              [disabled]="!canInteractWithReports || isSharing"
+              (ionChange)="includeShareImage = $event.detail.checked"
+            ></ion-checkbox>
+            <ion-label>Include image</ion-label>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-checkbox
+              slot="start"
+              [checked]="includeMapLinks"
+              [disabled]="!canInteractWithReports || isSharing"
+              (ionChange)="includeMapLinks = $event.detail.checked"
+            ></ion-checkbox>
+            <ion-label>Include Maps link</ion-label>
+          </ion-item>
+        </div>
+
+        <div class="share-location-controls">
+          <span>Location precision</span>
+          <div>
+            <ion-button size="small" [fill]="locationPrecision === 'exact' ? 'solid' : 'outline'" (click)="setLocationPrecision('exact')" [disabled]="!canInteractWithReports || isSharing">Exact</ion-button>
+            <ion-button size="small" [fill]="locationPrecision === 'approximate' ? 'solid' : 'outline'" (click)="setLocationPrecision('approximate')" [disabled]="!canInteractWithReports || isSharing">Approximate area</ion-button>
+          </div>
+        </div>
+
+        <div class="share-language-controls" aria-label="Caption language">
+          <ion-button size="small" [fill]="shareLanguage === 'en' ? 'solid' : 'outline'" (click)="setShareLanguage('en')" [disabled]="!canInteractWithReports || isSharing">English template</ion-button>
+          <ion-button size="small" [fill]="shareLanguage === 'hi' ? 'solid' : 'outline'" (click)="setShareLanguage('hi')" [disabled]="!canInteractWithReports || isSharing">Hindi template</ion-button>
+          <ion-button size="small" fill="clear" (click)="resetShareCaption()" [disabled]="!canInteractWithReports || isSharing">Reset template</ion-button>
+          <ion-button size="small" fill="clear" (click)="clearShareCaption()" [disabled]="!canInteractWithReports || isSharing">Clear caption</ion-button>
+        </div>
+        <ion-textarea
+          class="share-caption-editor"
+          label="Editable caption"
+          labelPlacement="stacked"
+          [value]="shareCaption"
+          (ionInput)="shareCaption = $event.detail.value ?? ''"
+          [disabled]="!canInteractWithReports || isSharing"
+          autoGrow="true"
+        ></ion-textarea>
+        <p class="share-character-count" [class.over-limit]="xCharacterCount > 280" aria-live="polite">
+          X: {{ xCharacterCount }} / 280 weighted characters
+        </p>
+
+        <div class="authority-suggestions">
+          <ion-button size="small" fill="outline" (click)="suggestAuthority()" [disabled]="isLoadingAuthorities || !canInteractWithReports || isSharing">
+            <ion-spinner *ngIf="isLoadingAuthorities"></ion-spinner>
+            <span *ngIf="!isLoadingAuthorities">Suggest authority</span>
+          </ion-button>
+          <p class="authority-disclaimer">Optional suggestions are based only on verified entries. Review, edit, or remove them before sharing.</p>
+          <div class="authority-suggestion" *ngFor="let authority of authoritySuggestions">
+            <ion-chip>
+              <ion-label>{{ authority.name }} · verified {{ authority.lastVerified }}</ion-label>
+            </ion-chip>
+            <ion-button
+              size="small"
+              fill="clear"
+              (click)="removeAuthoritySuggestion(authority)"
+              [disabled]="!canInteractWithReports || isSharing"
+              [attr.aria-label]="'Remove ' + authority.name"
+            >Remove</ion-button>
+          </div>
+          <p *ngIf="authorityMessage" role="status">{{ authorityMessage }}</p>
+        </div>
+
+        <div class="share-actions">
+          <ion-button expand="block" (click)="continueShare()" [disabled]="isSharing || !canInteractWithReports || (includeShareImage && hasMissingShareImages)">
+            <ion-spinner *ngIf="isSharing"></ion-spinner>
+            <span *ngIf="!isSharing">Share via...</span>
+          </ion-button>
+          <div class="quick-share-buttons">
+            <ion-button size="small" fill="outline" (click)="openQuickShare('x')" [disabled]="!canInteractWithReports || isSharing || xCharacterCount > 280">X draft</ion-button>
+            <ion-button size="small" fill="outline" (click)="openQuickShare('whatsapp')" [disabled]="!canInteractWithReports || isSharing">WhatsApp</ion-button>
+            <ion-button size="small" fill="outline" (click)="openQuickShare('telegram')" [disabled]="!canInteractWithReports || isSharing">Telegram</ion-button>
+            <ion-button size="small" fill="outline" (click)="openFacebookDraft()" [disabled]="!canInteractWithReports || isSharing">Facebook</ion-button>
+            <ion-button size="small" fill="clear" (click)="copyShareText()" [disabled]="!canInteractWithReports || isSharing">Copy text</ion-button>
+            <ion-button size="small" fill="clear" (click)="copyShareLinks()" [disabled]="!canInteractWithReports || isSharing || !includeMapLinks">Copy link</ion-button>
+          </div>
+          <ion-button expand="block" fill="outline" (click)="markSelectedAsShared()" [disabled]="!canInteractWithReports || isSharing">
+            Mark as Shared
+          </ion-button>
+          <p class="share-manual-status">Only mark this status after you have shared the draft yourself. Selecting an app does not mean it was posted.</p>
+        </div>
       </div>
     </ion-content>
   </ng-template>

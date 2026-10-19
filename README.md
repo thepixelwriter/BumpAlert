@@ -14,8 +14,23 @@ BumpAlert is a mobile-first road hazard detection application that uses device m
 - Creates shareable anomaly cards with Google Street View imagery when available.
 - Falls back to Google satellite imagery when Street View coverage is unavailable.
 - Provides a Google Maps location link with each shared anomaly.
+- Keeps sharing manual: edit a single or multi-report draft and finish the share inside the app you choose.
 - Supports light and dark display modes.
 - Includes a service worker and Cloudflare Pages deployment configuration.
+
+## Sharing and report privacy
+
+Detected reports stay on the device unless you explicitly choose a share or export action. BumpAlert does not post, upload, or submit a share draft for you, and it does not use social-platform login or posting APIs.
+
+The Share preview lets you edit or clear an English/Hindi caption, include or omit the image and Maps link, and choose exact coordinates or an approximate area. The system share sheet can attach the generated image on supported native platforms. X, WhatsApp, and Telegram buttons open a prefilled draft for you to review and submit; Facebook copies the text and asks you to paste it yourself. Selecting an app does not mark a report Shared. You may set that status manually after sharing.
+
+Share, edit, export, and clear actions are disabled unless a fresh GPS speed reading is at or below 5 km/h. Authority suggestions are optional and off until selected. The editable catalog is `src/assets/data/authorities.json`; it is intentionally empty until verified contact details and their `lastVerified` dates are supplied.
+
+### Manual sharing QA checklist
+
+- **Android:** At a fresh speed reading of 0-5 km/h, open a report preview; edit and clear the caption; switch English/Hindi; toggle image and Maps link; switch exact/approximate location; inspect the attached image in the native share sheet; choose an app and verify BumpAlert does not submit the content. Confirm “Mark as Shared” is manual. At speeds above 5 km/h and with stale/missing GPS speed, verify share, edit, export, and clear controls are disabled.
+- **iOS:** Repeat the Android checks on an iOS build, including image attachment, share-sheet dismissal, and manual status behavior. Capacitor plugin synchronization includes iOS, but device/build validation was not performed; building the iOS app requires macOS and Xcode.
+- **Web:** Verify the browser share sheet when supported; confirm prefilled X/WhatsApp/Telegram drafts remain user-submitted; confirm Facebook copies text rather than pre-filling a post; test copy-text/link fallbacks, popup blocking, unavailable imagery, address lookup errors, approximate coordinates, and the live X character counter (280 maximum).
 
 ## Tech Stack
 
@@ -37,6 +52,7 @@ Native platforms
 - iOS
 - Capacitor Motion
 - Capacitor Geolocation
+- Capacitor Filesystem
 - Capacitor Share
 - Capacitor Status Bar
 

@@ -18,7 +18,7 @@ describe('TelemetryService current-session behavior', () => {
   beforeEach(() => {
     reportsSubject = new BehaviorSubject<PotholeReport[]>([]);
     sensor = jasmine.createSpyObj<SensorDetectionService>('SensorDetectionService',
-      ['confirmReport', 'dismissReport', 'markSubmitted', 'clearAll'],
+      ['confirmReport', 'dismissReport', 'markSubmitted', 'markShared', 'clearAll'],
       { pendingReports$: reportsSubject.asObservable() });
     service = new TelemetryService(sensor);
   });
@@ -46,9 +46,11 @@ describe('TelemetryService current-session behavior', () => {
     service.confirmReport(report.id);
     service.dismissReport(report.id);
     service.markSubmitted([report.id]);
+    service.markShared([report.id]);
     expect(sensor.confirmReport).toHaveBeenCalledWith(report.id);
     expect(sensor.dismissReport).toHaveBeenCalledWith(report.id);
     expect(sensor.markSubmitted).toHaveBeenCalledWith([report.id]);
+    expect(sensor.markShared).toHaveBeenCalledWith([report.id]);
   });
 
   it('clusters nearby real reports and classifies their severity', () => {
@@ -56,6 +58,11 @@ describe('TelemetryService current-session behavior', () => {
     const clusters = service.clusterTelemetry([report, nearby]);
     expect(clusters).toHaveSize(1);
     expect(clusters[0].dominantSeverity).toBe('alarming');
+  });
+
+  it('preserves manually marked Shared status in cluster summaries', () => {
+    const shared = { ...report, status: 'shared' as const };
+    expect(service.clusterTelemetry([shared])[0].status).toBe('shared');
   });
 
   it('calculates zero distance for identical positions', () => {
@@ -93,5 +100,34 @@ describe('ReviewPage status and fallback labels', () => {
 
     page.liveLocation = { latitude: 28.431127, longitude: 77.502203, accuracy: 12 } as any;
     expect(page.locationStatus).toBe('GPS Active');
+  });
+
+  it('allows report actions only with a fresh GPS speed at or below 5 km/h', () => {
+    const page = new ReviewPage(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const now = Date.now();
+    page.safetyNow = now;
+    page.liveLocation = {
+      latitude: 28.4,
+      longitude: 77.5,
+      accuracy: 10,
+      altitude: null,
+      speed: 1.3,
+      observedAt: now,
+    };
+    expect(page.canInteractWithReports).toBeTrue();
+
+    page.liveLocation = { ...page.liveLocation, speed: 1.5 };
+    expect(page.canInteractWithReports).toBeFalse();
+
+    page.liveLocation = { ...page.liveLocation, speed: 0, observedAt: now - 10001 };
+    expect(page.canInteractWithReports).toBeFalse();
   });
 });

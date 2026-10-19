@@ -90,6 +90,7 @@ export class TelemetryService {
   confirmReport(id: string): void { this.sensorDetection.confirmReport(id); }
   dismissReport(id: string): void { this.sensorDetection.dismissReport(id); }
   markSubmitted(ids: string[]): void { this.sensorDetection.markSubmitted(ids); }
+  markShared(ids: string[]): void { this.sensorDetection.markShared(ids); }
 
   /** Ends the current local session and returns the UI to its empty state. */
   clearAll(): void { this.sensorDetection.clearAll(); }
@@ -103,6 +104,7 @@ export class TelemetryService {
   private calculateClusterStatus(reports: PotholeReport[]): ReportStatus {
     if (reports.some((report) => report.status === 'pending')) return 'pending';
     if (reports.some((report) => report.status === 'confirmed')) return 'confirmed';
+    if (reports.some((report) => report.status === 'shared')) return 'shared';
     if (reports.some((report) => report.status === 'submitted')) return 'submitted';
     return 'dismissed';
   }
