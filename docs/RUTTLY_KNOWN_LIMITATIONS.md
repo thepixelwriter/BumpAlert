@@ -14,9 +14,9 @@ Updated: 2026-12-17
 
 ## External and release dependencies
 
-- Production community photo deployment requires the `bumpalert-community-images` Cloudflare R2 bucket and binding.
+- The production `bumpalert-community-images` R2 bucket and binding are provisioned; the production photo-upload flow has not been exercised end to end.
 - Satellite-map snapshots require a properly authorized Google Static Maps API key, enabled API, and billing. The current local origin was not accepted by the configured Maps key.
 - Android/iOS builds and store submission require native permission, lifecycle, signing, and physical-device validation. iOS builds require macOS/Xcode; no device validation is claimed.
 - Push notifications require provider credentials and platform token registration; none are currently configured.
 - The current API lint script has no repository ESLint configuration.
-- Do not run production migrations or deploy redesigned endpoints until the schema, external bindings, and release plan are reviewed.
+- Production migrations 0004–0006 and the redesigned Workers are deployed. Phases 7–10, physical-device validation, and store readiness remain outstanding; treat further production changes as release actions.

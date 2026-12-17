@@ -39,15 +39,15 @@ Updated: 2026-12-17
 - Added category validation/serialization for community posts and additive D1 migration `0006_community_post_categories.sql`. Existing requests default to `other`.
 - Extracted client photo compression into a shared service for existing feed publishing and manual reports.
 - Report submission requires authentication, a current GPS fix, a safely-stopped confirmation, and blocks when fresh GPS speed exceeds 5 km/h. Public coordinates/time remain rounded by the API; manual posts are labelled as not sensor-measured.
-- No production migration or deployment has been run.
+- Production migrations 0004–0006 and the API/frontend Workers were deployed on 2026-12-17; both production health checks returned HTTP 200. The R2 image bucket was provisioned during API deployment.
 
 ### Tests/builds
 
 - Baseline previously validated before this redesign: frontend 23 unit tests, lint, and build passed; API 26 tests and TypeScript build passed; generated Wrangler types were current.
 - API `npm run lint` is currently not usable because the repository has no ESLint configuration.
-- Frontend tests: 27 passed; frontend lint and production build passed.
+- Frontend tests: 29 passed; frontend lint and production build passed.
 - API tests: 27 passed; API TypeScript build passed.
-- Local D1 migration 0006 was applied to the local Wrangler database only. Feed/API smoke checks returned HTTP 200 after migration.
+- Local D1 migration 0006 was applied to the local Wrangler database; production migrations 0004–0006 are now also applied. Feed/API smoke checks returned HTTP 200 locally and in production.
 - At a 390 × 844 browser viewport, Feed, Explore, Report, Profile, and the five-item bottom bar rendered. The Google Static Maps image was unavailable and the existing fallback appeared.
 
 ### Outstanding
@@ -55,7 +55,7 @@ Updated: 2026-12-17
 - Complete phase 2 feed pagination and supported server-backed filters if product scope requires them; do not simulate follow, like, comment, or save behavior.
 - Add a public nearby-hazard API before presenting nearby/radius Explore results.
 - Decide whether manual reports should remain public community posts or also create private/civic report records; the current implementation only creates a community post.
-- Continue phases 5 and 7–10, then rerun the full validation matrix and update limitations.
+- Continue phases 5 and 7–10, then rerun the full validation matrix and update limitations. Android/iOS device and store validation remain outstanding.
 - `docs/APP_FEATURES_OVERVIEW.md` now documents the implemented navigation/screens and the new category migration.
 
 ## Later phases
