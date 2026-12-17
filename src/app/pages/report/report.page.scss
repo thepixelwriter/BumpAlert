@@ -1,0 +1,121 @@
+.app-toolbar {
+  --background: var(--ion-background-color);
+  --color: var(--ion-text-color);
+  padding: 0 12px;
+}
+
+.report-shell {
+  width: min(100% - 32px, 620px);
+  margin: 0 auto;
+  padding: 22px 0 calc(32px + env(safe-area-inset-bottom));
+}
+
+.screen-heading {
+  margin-bottom: 18px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+  }
+
+  p:last-child {
+    margin: 8px 0 0;
+    color: var(--ion-color-step-600);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  color: var(--ion-color-primary);
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+}
+
+.report-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--app-border-color);
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface-1);
+
+  ion-item {
+    --background: transparent;
+    --padding-start: 0;
+    --inner-padding-end: 0;
+  }
+}
+
+.photo-control,
+.location-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--app-border-color);
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+  }
+
+  span {
+    color: var(--ion-color-step-600);
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+}
+
+.photo-control > div {
+  min-width: 0;
+}
+
+.photo-preview {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.location-copy {
+  min-width: 0;
+}
+
+.safety-confirmation {
+  --background: var(--app-surface-2);
+  --border-radius: 10px;
+  font-size: 0.8rem;
+}
+
+.privacy-note {
+  display: flex;
+  gap: 9px;
+  padding: 11px;
+  border-radius: 10px;
+  background: var(--app-surface-2);
+  color: var(--ion-color-step-600);
+  font-size: 0.76rem;
+  line-height: 1.4;
+
+  ion-icon {
+    flex: 0 0 auto;
+    color: var(--ion-color-primary);
+  }
+}
+
+.form-error {
+  margin: 0;
+  color: var(--ion-color-danger);
+  font-size: 0.82rem;
+}

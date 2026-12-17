@@ -1,0 +1,46 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="app-toolbar">
+    <ion-title>Profile</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/tabs/settings" aria-label="Settings">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="profile-shell">
+    <ng-container *ngIf="currentUser as user; else signedOut">
+      <section class="profile-card">
+        <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+        <h1>{{ user.name }}</h1>
+        <strong>@{{ user.username }}</strong>
+        <span class="profile-email">{{ user.email }}</span>
+        <p>Your username identifies your community road reports.</p>
+        <ion-button expand="block" routerLink="/tabs/settings">
+          <ion-icon slot="start" name="person-circle-outline"></ion-icon>
+          Account and app settings
+        </ion-button>
+        <ion-button expand="block" fill="outline" color="medium" (click)="signOut()">Sign out</ion-button>
+      </section>
+      <section class="profile-note">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>Contribution counts and social activity are not shown because the service does not yet provide those metrics.</span>
+      </section>
+    </ng-container>
+    <ng-template #signedOut>
+      <section class="profile-card signed-out-card">
+        <div class="profile-avatar"><ion-icon name="person-outline"></ion-icon></div>
+        <h1>Your profile</h1>
+        <p>Sign in to manage your username and publish community road reports.</p>
+        <ion-button expand="block" routerLink="/auth">Sign in or create account</ion-button>
+        <ion-button expand="block" fill="outline" routerLink="/tabs/settings">App settings</ion-button>
+      </section>
+      <section class="profile-note">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+        <span>Your local detections stay on this device unless you choose to share them.</span>
+      </section>
+    </ng-template>
+  </main>
+</ion-content>

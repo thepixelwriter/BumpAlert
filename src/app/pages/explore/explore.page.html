@@ -1,0 +1,68 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="app-toolbar">
+    <ion-title>Explore</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="loadPosts()" [disabled]="isLoading" aria-label="Refresh road updates">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="explore-shell">
+    <header class="screen-heading">
+      <p class="eyebrow">ROAD INTELLIGENCE</p>
+      <h1>Explore updates</h1>
+      <p>See recent road reports shared by the community.</p>
+    </header>
+
+    <ion-segment [(ngModel)]="selectedFilter" aria-label="Filter road updates">
+      <ion-segment-button value="latest"><ion-label>Latest</ion-label></ion-segment-button>
+      <ion-segment-button value="high-impact"><ion-label>High impact</ion-label></ion-segment-button>
+    </ion-segment>
+
+    <div class="explore-state" *ngIf="isLoading" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Loading road updates</span>
+    </div>
+    <div class="explore-state error-state" *ngIf="!isLoading && loadError" role="alert">
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+      <span>{{ loadError }}</span>
+      <ion-button size="small" fill="outline" (click)="loadPosts()">Try again</ion-button>
+    </div>
+
+    <ng-container *ngIf="!isLoading && !loadError">
+      <article class="explore-post" *ngFor="let post of visiblePosts">
+        <div class="post-photo" *ngIf="post.photoKey && !hasPhotoFailed(post.id); else noPhoto">
+          <img [src]="photoUrl(post)" [alt]="'Photo for ' + categoryLabel(post.category) + ' report'" loading="lazy" (error)="onPhotoError(post.id)">
+        </div>
+        <ng-template #noPhoto>
+          <div class="post-placeholder"><ion-icon name="navigate-outline"></ion-icon><span>No photo attached</span></div>
+        </ng-template>
+        <div class="post-content">
+          <div class="post-meta">
+            <strong>@{{ post.authorUsername }}</strong>
+            <span>{{ post.timestamp | date: 'MMM d · h:mm a' }}</span>
+          </div>
+          <div class="post-title-row">
+            <h2>{{ categoryLabel(post.category) | titlecase }}</h2>
+            <span class="severity-pill" [ngClass]="'severity-' + post.severity">{{ post.severity | titlecase }}</span>
+          </div>
+          <p *ngIf="post.caption">{{ post.caption }}</p>
+          <span class="post-location">Approx. {{ post.latitude | number: '1.3-3' }}, {{ post.longitude | number: '1.3-3' }}</span>
+          <ion-button fill="clear" size="small" (click)="openMap(post)">
+            <ion-icon slot="start" name="map-outline"></ion-icon>
+            Open approximate location
+          </ion-button>
+        </div>
+      </article>
+
+      <section class="empty-state" *ngIf="visiblePosts.length === 0">
+        <ion-icon name="compass-outline"></ion-icon>
+        <h2>{{ selectedFilter === 'high-impact' ? 'No high-impact updates yet' : 'Nothing to explore yet' }}</h2>
+        <p>{{ selectedFilter === 'high-impact' ? 'Try the latest filter to see all community reports.' : 'Community road updates will appear here when they are shared.' }}</p>
+      </section>
+    </ng-container>
+  </main>
+</ion-content>

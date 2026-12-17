@@ -1,0 +1,91 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="app-toolbar">
+    <ion-title>Report a hazard</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="report-shell">
+    <header class="screen-heading">
+      <p class="eyebrow">HELP OTHER ROAD USERS</p>
+      <h1>Share a road report</h1>
+      <p>Add a useful detail or photo. Your exact location is rounded before the public post is saved.</p>
+    </header>
+
+    <section class="report-card">
+      <ion-item lines="none">
+        <ion-select label="Hazard type" labelPlacement="stacked" [(ngModel)]="category">
+          <ion-select-option value="pothole">Pothole</ion-select-option>
+          <ion-select-option value="rough-road">Rough road</ion-select-option>
+          <ion-select-option value="speed-bump">Speed bump</ion-select-option>
+          <ion-select-option value="debris">Road debris</ion-select-option>
+          <ion-select-option value="flooding">Flooding</ion-select-option>
+          <ion-select-option value="other">Other hazard</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item lines="none">
+        <ion-select label="Impact level" labelPlacement="stacked" [(ngModel)]="severity">
+          <ion-select-option value="moderate">Moderate</ion-select-option>
+          <ion-select-option value="severe">Severe</ion-select-option>
+          <ion-select-option value="alarming">Alarming</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-textarea
+        label="Add a note (optional)"
+        labelPlacement="stacked"
+        fill="outline"
+        maxlength="280"
+        autoGrow="true"
+        [(ngModel)]="caption"
+        placeholder="What should other road users know?"
+      ></ion-textarea>
+
+      <section class="photo-control">
+        <div>
+          <strong>Road photo</strong>
+          <span>Optional. Keep yourself and others safe; do not take photos while driving.</span>
+        </div>
+        <input #photoPicker type="file" accept="image/*" capture="environment" (change)="selectPhoto($event)" hidden>
+        <ion-button fill="outline" size="small" (click)="photoPicker.click()">
+          <ion-icon slot="start" name="camera-outline"></ion-icon>
+          {{ photoDataUrl ? 'Change photo' : 'Add photo' }}
+        </ion-button>
+      </section>
+      <img *ngIf="photoDataUrl" class="photo-preview" [src]="photoDataUrl" alt="Selected road hazard photo">
+      <ion-button *ngIf="photoDataUrl" fill="clear" size="small" color="medium" (click)="photoDataUrl = null">Remove photo</ion-button>
+
+      <section class="location-control">
+        <div class="location-copy">
+          <strong>Report location</strong>
+          <span *ngIf="hasLocation">Location ready · accuracy about {{ locationAccuracy | number: '1.0-0' }} m</span>
+          <span *ngIf="!hasLocation">Add your current location to place the road report.</span>
+        </div>
+        <ion-button fill="outline" size="small" (click)="captureLocation()" [disabled]="isGettingLocation || isPublishing">
+          <ion-spinner *ngIf="isGettingLocation" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="!isGettingLocation" slot="start" name="locate-outline"></ion-icon>
+          {{ isGettingLocation ? 'Locating' : hasLocation ? 'Update' : 'Use current location' }}
+        </ion-button>
+      </section>
+      <p class="form-error" *ngIf="locationError" role="alert">{{ locationError }}</p>
+      <p class="form-error" *ngIf="isMovingTooFast" role="alert">Posting is paused while your current GPS reading shows movement.</p>
+      <ion-item class="safety-confirmation" lines="none" *ngIf="hasLocation">
+        <ion-checkbox slot="start" [(ngModel)]="safelyStopped" [disabled]="isMovingTooFast || isPublishing">
+          I am safely stopped and not using the app while driving
+        </ion-checkbox>
+      </ion-item>
+
+      <div class="privacy-note">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+        <span>Public reports use your username and an approximate area. The API rounds coordinates and time before storage.</span>
+      </div>
+
+      <ion-button expand="block" (click)="publishReport()" [disabled]="!canPublish">
+        <ion-spinner *ngIf="isPublishing" name="crescent"></ion-spinner>
+        <span *ngIf="!isPublishing">Publish road report</span>
+      </ion-button>
+      <ion-button *ngIf="!currentUser" expand="block" fill="clear" routerLink="/auth">Sign in to publish</ion-button>
+    </section>
+  </main>
+</ion-content>

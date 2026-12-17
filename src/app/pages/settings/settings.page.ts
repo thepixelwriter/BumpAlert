@@ -1,7 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { ToastController, AlertController } from '@ionic/angular';
 import { Router } from '@angular/router';
@@ -9,6 +7,7 @@ import { TelemetryService } from '../../services/telemetry.service';
 import { WakeLockService } from '../../services/wake-lock.service';
 import { SensorDetectionService, LiveAcceleration, PermissionState, VehicleMode } from '../../services/sensor-detection.service';
 import { AuthService, AuthUser } from '../../services/auth.service';
+import { AppearanceService, ThemePreference } from '../../services/appearance.service';
 
 @Component({
   selector: 'app-settings',
@@ -17,7 +16,7 @@ import { AuthService, AuthUser } from '../../services/auth.service';
   standalone: false,
 })
 export class SettingsPage implements OnInit, OnDestroy {
-  selectedTheme: 'day' | 'night' = 'day';
+  selectedTheme: ThemePreference = 'light';
   hapticFeedback = true;
   keepScreenAwake = true;
   vehicleMode: VehicleMode = 'bike';
@@ -49,13 +48,12 @@ export class SettingsPage implements OnInit, OnDestroy {
     private readonly toastCtrl: ToastController,
     private readonly alertCtrl: AlertController,
     private readonly auth: AuthService,
+    private readonly appearance: AppearanceService,
     private readonly router: Router,
   ) {}
 
   ngOnInit(): void {
-    const savedTheme = localStorage.getItem('bumpalert_theme');
-    this.selectedTheme = savedTheme === 'night' ? 'night' : 'day';
-    this.onThemeChange(this.selectedTheme);
+    this.selectedTheme = this.appearance.currentPreference;
     this.currentUser = this.auth.currentUser;
     this.usernameDraft = this.currentUser?.username ?? '';
     if (this.currentUser) {
@@ -113,19 +111,9 @@ export class SettingsPage implements OnInit, OnDestroy {
     }
   }
 
-  onThemeChange(theme: 'day' | 'night'): void {
+  onThemeChange(theme: ThemePreference): void {
     this.selectedTheme = theme;
-    localStorage.setItem('bumpalert_theme', theme);
-    document.body.classList.toggle('day-mode', theme === 'day');
-    document.body.classList.toggle('dark', theme === 'night');
-    if (Capacitor.isNativePlatform()) {
-      void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#202522' : '#f3f5f2' }).catch((error) => {
-        console.warn('BumpAlert: unable to update native status bar color', error);
-      });
-      void StatusBar.setStyle({ style: theme === 'night' ? Style.Light : Style.Dark }).catch((error) => {
-        console.warn('BumpAlert: unable to update native status bar icons', error);
-      });
-    }
+    this.appearance.setPreference(theme);
   }
 
   onWakeLockToggle(): void {
@@ -156,11 +144,15 @@ export class SettingsPage implements OnInit, OnDestroy {
     }
   }
 
-  async toggleSensing(): Promise<void> {
-    if (this.isSensingActive) {
+  async toggleSensing(enabled: boolean = !this.isSensingActive): Promise<void> {
+    if (!enabled) {
       await this.sensorDetection.stopListening();
       this.isSensingActive = false;
       await this.presentToast('Motion sensing paused.');
+      return;
+    }
+
+    if (this.isSensingActive) {
       return;
     }
 
@@ -238,7 +230,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `bumpalert-telemetry-${Date.now()}.json`;
+    link.download = `ruttly-telemetry-${Date.now()}.json`;
     link.click();
     URL.revokeObjectURL(url);
     await this.presentToast('Telemetry JSON log exported.');
@@ -271,8 +263,8 @@ export class SettingsPage implements OnInit, OnDestroy {
     const title = type === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
     const message =
       type === 'privacy'
-        ? 'BumpAlert detects road impacts on your device. Location is only shared when you choose to publish a community post; public posts show your unique username, an approximate location, and a rounded event time. Posts already shared remain public until removed.'
-        : 'BumpAlert is an open civic assistance tool. Telemetry reports help map road infrastructure quality for civic authorities (PWD, NHAI, MoRTH). Always ride safely and maintain focus on the road.';
+        ? 'Ruttly detects road impacts on your device. Location is only shared when you choose to publish a community post; public posts show your unique username, an approximate location, and a rounded event time. Posts already shared remain public until removed.'
+        : 'Ruttly is a community road-intelligence tool. Telemetry reports help map road infrastructure quality for civic authorities. Always ride safely and maintain focus on the road.';
 
     const alert = await this.alertCtrl.create({
       header: title,
@@ -326,7 +318,7 @@ export class SettingsPage implements OnInit, OnDestroy {
         return serverMessage;
       }
       if (error.status === 0) {
-        return 'Could not reach BumpAlert. Check your connection and try again.';
+        return 'Could not reach Ruttly. Check your connection and try again.';
       }
     }
     return error instanceof Error ? error.message : 'The username could not be updated.';

@@ -68,9 +68,19 @@
   letter-spacing: 0.11em;
 }
 
-.map-button {
+.telemetry-control-button {
   margin: 0;
-  --border-radius: 10px;
+  --background: var(--app-surface-2);
+  --background-hover: var(--app-surface-hover);
+  --background-activated: var(--app-surface-hover);
+  --border-radius: var(--app-element-radius);
+  --color: var(--ion-text-color);
+  font-size: 0.75rem;
+  font-weight: 650;
+
+  ion-icon {
+    color: var(--ion-color-primary);
+  }
 }
 
 .monitor-strip {
@@ -82,10 +92,8 @@
   border-radius: 13px;
   background: var(--app-surface-1);
 
-  > ion-button {
+  > ion-toggle {
     flex: 0 0 auto;
-    margin: 0;
-    font-size: 0.71rem;
   }
 }
 

@@ -248,7 +248,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 10px;
     border: 0;
     border-radius: 9px;
@@ -257,6 +257,12 @@
     font: inherit;
     font-size: 0.72rem;
     font-weight: 650;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 1px;
   }
 
   button.active {
@@ -279,11 +285,6 @@
   display: grid;
   gap: 12px;
   padding: 13px 0;
-
-  > ion-button {
-    justify-self: start;
-    margin: 0;
-  }
 }
 
 .sensor-summary-title {
@@ -291,6 +292,10 @@
   align-items: center;
   gap: 7px;
   font-size: 0.8rem;
+
+  ion-toggle {
+    margin-left: auto;
+  }
 }
 
 .sensor-state-dot {

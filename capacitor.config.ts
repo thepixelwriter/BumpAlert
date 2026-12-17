@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.bumpalert.app',
-  appName: 'BumpAlert',
+  appName: 'Ruttly',
   webDir: 'www',
   server: {
     androidScheme: 'https',
@@ -13,7 +13,7 @@ const config: CapacitorConfig = {
     // The map can stay fullscreen without its actionable overlays being clipped.
     StatusBar: {
       overlaysWebView: false,
-      backgroundColor: '#071e28',
+      backgroundColor: '#F5F6F8',
       style: 'DARK',
     },
   },

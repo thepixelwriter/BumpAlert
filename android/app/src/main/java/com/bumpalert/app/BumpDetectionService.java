@@ -80,11 +80,11 @@ public class BumpDetectionService extends Service implements SensorEventListener
                 "Bump detection",
                 NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("Keeps monitoring for road bumps while BumpAlert is minimized.");
+            channel.setDescription("Keeps monitoring for road hazards while Ruttly is minimized.");
             manager.createNotificationChannel(channel);
         }
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("BumpAlert is monitoring")
+            .setContentTitle("Ruttly is monitoring")
             .setContentText("Watching for bumps in the background.")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setOngoing(true)

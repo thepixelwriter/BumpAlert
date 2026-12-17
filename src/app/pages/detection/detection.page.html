@@ -1,7 +1,7 @@
 <ion-content [fullscreen]="true" class="detection-page">
   <div class="layout-grid">
     <div class="header-card">
-      <p class="eyebrow">BumpAlert</p>
+      <p class="eyebrow">Ruttly</p>
       <h1>Pothole Detection</h1>
     </div>
 
@@ -14,7 +14,7 @@
                 <div class="label">Detection</div>
                 <div class="value" [class.value-on]="detectionEnabled">{{ detectionEnabled ? 'ON' : 'OFF' }}</div>
               </div>
-              <ion-toggle [checked]="detectionEnabled" (ionChange)="toggleDetection()"></ion-toggle>
+              <ion-toggle class="app-toggle" color="primary" [checked]="detectionEnabled" (ionChange)="toggleDetection($event.detail.checked)" aria-label="Pothole detection"></ion-toggle>
             </div>
 
             <div class="status-message">{{ statusMessage }}</div>

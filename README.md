@@ -1,6 +1,6 @@
-# BumpAlert
+# Ruttly
 
-BumpAlert is a mobile-first road hazard detection application that uses device motion sensors and GPS telemetry to identify bumps, potholes, and other road anomalies. It records the event location and impact data, presents the results on a map and telemetry dashboard, and creates shareable grievance cards for civic reporting.
+Ruttly — **Every road has a story** — is a mobile-first road intelligence application that uses device motion sensors and GPS telemetry to identify bumps, potholes, and other road hazards. It records event location and impact data, presents results on a map and Drive dashboard, and helps users share road updates and grievance cards.
 
 ## Features
 
@@ -20,7 +20,7 @@ BumpAlert is a mobile-first road hazard detection application that uses device m
 
 ## Sharing and report privacy
 
-Detected reports stay on the device unless you explicitly choose a share or export action. BumpAlert does not post, upload, or submit a share draft for you, and it does not use social-platform login or posting APIs.
+Detected reports stay on the device unless you explicitly choose a share or export action. Ruttly does not post, upload, or submit a share draft for you, and it does not use social-platform posting APIs.
 
 The Share preview lets you edit or clear an English/Hindi caption, include or omit the image and Maps link, and choose exact coordinates or an approximate area. The system share sheet can attach the generated image on supported native platforms. X, WhatsApp, and Telegram buttons open a prefilled draft for you to review and submit; Facebook copies the text and asks you to paste it yourself. Selecting an app does not mark a report Shared. You may set that status manually after sharing.
 
@@ -28,14 +28,14 @@ Share, edit, export, and clear actions are disabled unless a fresh GPS speed rea
 
 ### Manual sharing QA checklist
 
-- **Android:** At a fresh speed reading of 0-5 km/h, open a report preview; edit and clear the caption; switch English/Hindi; toggle image and Maps link; switch exact/approximate location; inspect the attached image in the native share sheet; choose an app and verify BumpAlert does not submit the content. Confirm “Mark as Shared” is manual. At speeds above 5 km/h and with stale/missing GPS speed, verify share, edit, export, and clear controls are disabled.
+- **Android:** At a fresh speed reading of 0-5 km/h, open a report preview; edit and clear the caption; switch English/Hindi; toggle image and Maps link; switch exact/approximate location; inspect the attached image in the native share sheet; choose an app and verify Ruttly does not submit the content. Confirm “Mark as Shared” is manual. At speeds above 5 km/h and with stale/missing GPS speed, verify share, edit, export, and clear controls are disabled.
 - **iOS:** Repeat the Android checks on an iOS build, including image attachment, share-sheet dismissal, and manual status behavior. Capacitor plugin synchronization includes iOS, but device/build validation was not performed; building the iOS app requires macOS and Xcode.
 - **Web:** Verify the browser share sheet when supported; confirm prefilled X/WhatsApp/Telegram drafts remain user-submitted; confirm Facebook copies text rather than pre-filling a post; test copy-text/link fallbacks, popup blocking, unavailable imagery, address lookup errors, approximate coordinates, and the live X character counter (280 maximum).
 
 ### Android startup QA checklist
 
 - Verify dark-theme status-bar icons are visible, and switch between day/night themes to confirm the status bar follows the selected theme.
-- With Android Location Services disabled, start detection and verify BumpAlert explains that GPS is off and offers to open Android Location settings. Motion sensing can continue without GPS, but reports will lack an accurate fix.
+- With Android Location Services disabled, start detection and verify Ruttly explains that GPS is off and offers to open Android Location settings. Motion sensing can continue without GPS, but reports will lack an accurate fix.
 - Confirm Android APKs do not show the PWA “Update available” prompt. Install a new APK to receive native app updates; web/PWA deployments continue to use the service-worker prompt.
 
 ## Tech Stack

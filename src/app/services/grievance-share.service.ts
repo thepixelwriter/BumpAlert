@@ -77,8 +77,8 @@ export function buildShareCaption(
   precision: LocationPrecision,
 ): string {
   const heading = language === 'hi'
-    ? 'BumpAlert ने सड़क पर असामान्य झटका दर्ज किया।'
-    : 'BumpAlert detected a road anomaly.';
+    ? 'Ruttly ने सड़क पर असामान्य स्थिति दर्ज की।'
+    : 'Ruttly detected a road hazard.';
   const reportText = items.map((item) => {
     const timestamp = new Date(item.timestamp).toLocaleString(language === 'hi' ? 'hi-IN' : 'en-IN');
     const decimalPlaces = precision === 'exact' ? 6 : 3;
@@ -305,14 +305,14 @@ export class GrievanceShareService {
       throw new Error('The system share sheet is not available in this browser. Use a quick-share or copy option instead.');
     }
 
-    const files = imageItems.map((item) => this.dataUrlToFile(item.imageDataUrl!, `bumpalert-${item.reportId}.png`));
+    const files = imageItems.map((item) => this.dataUrlToFile(item.imageDataUrl!, `ruttly-${item.reportId}.png`));
     if (files.length && (!navigator.canShare || !navigator.canShare({ files }))) {
       throw new Error('This browser cannot attach images to a share. Turn off image sharing or use a native app.');
     }
 
     try {
       await navigator.share({
-        title: 'BumpAlert road anomaly',
+        title: 'Ruttly road update',
         text,
         files: files.length ? files : undefined,
       });
@@ -341,7 +341,7 @@ export class GrievanceShareService {
     try {
       const files: string[] = [];
       for (const item of imageItems) {
-        const path = `bumpalert-share-${sanitizeFileName(item.reportId)}.png`;
+        const path = `ruttly-share-${sanitizeFileName(item.reportId)}.png`;
         const writtenFile = await Filesystem.writeFile({
           path,
           data: dataUrlToBase64(item.imageDataUrl!),
@@ -352,7 +352,7 @@ export class GrievanceShareService {
       }
 
       result = await Share.share({
-        title: 'BumpAlert road anomaly',
+        title: 'Ruttly road update',
         text,
         files: files.length ? files : undefined,
         dialogTitle: 'Share via...',
@@ -433,7 +433,7 @@ export class GrievanceShareService {
     ctx.fillRect(0, 0, canvas.width, 58);
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '700 22px system-ui, sans-serif';
-    ctx.fillText(language === 'hi' ? 'BumpAlert सड़क की स्थिति' : 'BumpAlert road condition', 28, 38);
+    ctx.fillText(language === 'hi' ? 'Ruttly सड़क की स्थिति' : 'Ruttly road condition', 28, 38);
     ctx.fillStyle = '#17202c';
     ctx.fillRect(0, 360, canvas.width, 240);
     ctx.fillStyle = report.severity === 'alarming' ? '#f87171' : report.severity === 'severe' ? '#fb923c' : '#38bdf8';

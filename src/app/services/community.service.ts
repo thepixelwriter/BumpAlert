@@ -5,10 +5,13 @@ import { API_BASE_URL } from './api-endpoint';
 import { AuthService } from './auth.service';
 import { HazardSeverity } from '../models/pothole-report.model';
 
+export type CommunityCategory = 'pothole' | 'rough-road' | 'speed-bump' | 'debris' | 'flooding' | 'other';
+
 export interface CommunityPost {
   id: string;
   authorUsername: string;
   caption: string;
+  category?: CommunityCategory;
   latitude: number;
   longitude: number;
   timestamp: number;
@@ -20,6 +23,7 @@ export interface CommunityPost {
 
 export interface CommunityPostDraft {
   caption: string;
+  category?: CommunityCategory;
   latitude: number;
   longitude: number;
   timestamp: number;

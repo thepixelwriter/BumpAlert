@@ -56,7 +56,7 @@ describe('share draft helpers', () => {
     const english = buildShareCaption([item], 'en', 'exact');
     const hindi = buildShareCaption([item], 'hi', 'approximate');
 
-    expect(english).toContain('BumpAlert detected a road anomaly');
+    expect(english).toContain('Ruttly detected a road hazard');
     expect(english).toContain('Coordinates: 28.432834, 77.503546');
     expect(english).not.toContain('@NHAI');
     expect(hindi).toContain('अनुमानित क्षेत्र');

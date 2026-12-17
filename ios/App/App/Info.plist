@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>BumpAlert</string>
+        <string>Ruttly</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,9 +27,9 @@
 	<key>UIApplicationSupportsShakeToEdit</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>BumpAlert uses your location to tag detected road bumps on the map.</string>
+	<string>Ruttly uses your location to tag detected road hazards on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>BumpAlert uses your location to keep tracking your route while the app is in the background during a ride.</string>
+	<string>Ruttly uses your location to keep tracking your route while the app is in the background during a ride.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

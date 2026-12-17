@@ -1,8 +1,8 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="settings-toolbar">
-    <div class="brand-lockup" aria-label="BumpAlert">
+    <div class="brand-lockup" aria-label="Ruttly">
       <span class="brand-mark"><ion-icon name="warning-outline"></ion-icon></span>
-      <span>BumpAlert</span>
+      <span>Ruttly</span>
     </div>
   </ion-toolbar>
 </ion-header>
@@ -12,7 +12,7 @@
     <header class="settings-heading">
       <p class="eyebrow">YOUR SPACE</p>
       <h1>Settings</h1>
-      <p>Make BumpAlert feel right for every ride.</p>
+      <p>Make Ruttly feel right for every journey.</p>
     </header>
 
     <section class="account-card" *ngIf="currentUser; else signInCard">
@@ -79,14 +79,17 @@
         <div class="setting-row">
           <div class="setting-copy">
             <strong>Theme</strong>
-            <span>Light is the default. Choose a softer night palette anytime.</span>
+            <span>Choose light, dark, or follow your device setting.</span>
           </div>
           <div class="theme-selector" role="group" aria-label="Color theme">
-            <button type="button" [class.active]="selectedTheme === 'day'" [attr.aria-pressed]="selectedTheme === 'day'" (click)="onThemeChange('day')">
+            <button type="button" [class.active]="selectedTheme === 'light'" [attr.aria-pressed]="selectedTheme === 'light'" (click)="onThemeChange('light')">
               <ion-icon name="sunny-outline"></ion-icon>Light
             </button>
-            <button type="button" [class.active]="selectedTheme === 'night'" [attr.aria-pressed]="selectedTheme === 'night'" (click)="onThemeChange('night')">
+            <button type="button" [class.active]="selectedTheme === 'dark'" [attr.aria-pressed]="selectedTheme === 'dark'" (click)="onThemeChange('dark')">
               <ion-icon name="moon-outline"></ion-icon>Dark
+            </button>
+            <button type="button" [class.active]="selectedTheme === 'system'" [attr.aria-pressed]="selectedTheme === 'system'" (click)="onThemeChange('system')">
+              <ion-icon name="contrast-outline"></ion-icon>System
             </button>
           </div>
         </div>
@@ -111,6 +114,7 @@
           <div class="sensor-summary-title">
             <span class="sensor-state-dot" [class.sensor-state-active]="isSensingActive"></span>
             <strong>{{ isSensingActive ? 'Impact detection on' : 'Impact detection paused' }}</strong>
+            <ion-toggle class="app-toggle" color="primary" [checked]="isSensingActive" (ionChange)="toggleSensing($event.detail.checked)" aria-label="Impact detection"></ion-toggle>
           </div>
           <div class="sensor-values">
             <span><small>Impact</small><strong>{{ liveGForce | number: '1.2-2' }} G</strong></span>
@@ -118,9 +122,6 @@
             <span><small>Accel Y</small><strong>{{ liveAxes.y | number: '1.1-1' }}</strong></span>
             <span><small>Accel Z</small><strong>{{ liveAxes.z | number: '1.1-1' }}</strong></span>
           </div>
-          <ion-button size="small" [fill]="isSensingActive ? 'outline' : 'solid'" (click)="toggleSensing()">
-            {{ isSensingActive ? 'Pause sensing' : 'Resume sensing' }}
-          </ion-button>
         </div>
         <div class="settings-divider"></div>
         <div class="setting-row">
@@ -136,7 +137,7 @@
             <strong>Keep screen awake</strong>
             <span>Prevent screen sleep while monitoring a ride.</span>
           </div>
-          <ion-toggle color="primary" [(ngModel)]="keepScreenAwake" (ionChange)="onWakeLockToggle()"></ion-toggle>
+          <ion-toggle class="app-toggle" color="primary" [(ngModel)]="keepScreenAwake" (ionChange)="onWakeLockToggle()"></ion-toggle>
         </div>
         <div class="settings-divider"></div>
         <div class="setting-row">
@@ -144,7 +145,7 @@
             <strong>Impact vibration</strong>
             <span>Use haptics for detected road impacts.</span>
           </div>
-          <ion-toggle color="primary" [(ngModel)]="hapticFeedback" (ionChange)="onHapticToggle()"></ion-toggle>
+          <ion-toggle class="app-toggle" color="primary" [(ngModel)]="hapticFeedback" (ionChange)="onHapticToggle()"></ion-toggle>
         </div>
       </div>
     </section>
@@ -174,6 +175,6 @@
       </div>
     </section>
 
-    <footer class="settings-footer">BumpAlert v{{ appVersion }} <span>Build {{ buildNumber }}</span></footer>
+    <footer class="settings-footer">Ruttly v{{ appVersion }} <span>Build {{ buildNumber }}</span></footer>
   </main>
 </ion-content>

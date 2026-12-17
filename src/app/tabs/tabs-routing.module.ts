@@ -12,13 +12,26 @@ const routes: Routes = [
         loadChildren: () => import('../pages/community/community.module').then((m) => m.CommunityPageModule),
       },
       {
+        path: 'explore',
+        loadChildren: () => import('../pages/explore/explore.module').then((m) => m.ExplorePageModule),
+      },
+      {
+        path: 'report',
+        loadChildren: () => import('../pages/report/report.module').then((m) => m.ReportPageModule),
+      },
+      {
+        path: 'drive',
+        loadChildren: () => import('../pages/drive/drive.module').then((m) => m.DrivePageModule),
+      },
+      {
         path: 'ride',
         redirectTo: '/tabs/telemetry',
         pathMatch: 'full',
       },
       {
         path: 'telemetry',
-        loadChildren: () => import('../pages/review/review.module').then((m) => m.ReviewPageModule),
+        redirectTo: '/tabs/drive/telemetry',
+        pathMatch: 'full',
       },
       // Legacy deep link.
       {
@@ -29,6 +42,10 @@ const routes: Routes = [
       {
         path: 'settings',
         loadChildren: () => import('../pages/settings/settings.module').then((m) => m.SettingsPageModule),
+      },
+      {
+        path: 'profile',
+        loadChildren: () => import('../pages/profile/profile.module').then((m) => m.ProfilePageModule),
       },
       // Backward-compatible aliases
       {

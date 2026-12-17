@@ -215,7 +215,7 @@ export class DetectionPage implements OnInit, OnDestroy {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `bumpalert-detections-${Date.now()}.json`;
+    link.download = `ruttly-detections-${Date.now()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -346,12 +346,17 @@ export class ReviewPage implements OnInit, OnDestroy {
     }
   }
 
-  async toggleSensing(): Promise<void> {
-    if (this.isSensingActive) {
+  async toggleSensing(enabled: boolean = !this.isSensingActive): Promise<void> {
+    if (!enabled) {
       await this.sensorDetection.stopListening();
       this.isSensingActive = false;
       return;
     }
+
+    if (this.isSensingActive) {
+      return;
+    }
+
     if (this.sensorDetection.needsMotionPermissionPrompt() && !(await this.sensorDetection.requestMotionPermission())) {
       return;
     }
@@ -589,7 +594,7 @@ export class ReviewPage implements OnInit, OnDestroy {
         this.includeMapLinks,
       );
       const message = result.disposition === 'target-selected'
-        ? 'Review the draft in the selected app and finish sharing there. BumpAlert will not post it for you.'
+        ? 'Review the draft in the selected app and finish sharing there. Ruttly will not post it for you.'
         : 'Share sheet closed. No report status was changed.';
       await this.presentToast(message);
       if (result.cleanupWarning) {
@@ -705,7 +710,7 @@ export class ReviewPage implements OnInit, OnDestroy {
     const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `bumpalert-telemetry-${new Date().toISOString().slice(0, 10)}.${format}`;
+    link.download = `ruttly-telemetry-${new Date().toISOString().slice(0, 10)}.${format}`;
     link.click();
     URL.revokeObjectURL(link.href);
   }

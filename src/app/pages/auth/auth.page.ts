@@ -77,7 +77,7 @@ export class AuthPage {
         return serverMessage;
       }
       if (error.status === 0) {
-        return 'Could not reach BumpAlert. Check your connection and try again.';
+        return 'Could not reach Ruttly. Check your connection and try again.';
       }
     }
     return error instanceof Error ? error.message : 'Sign-in failed. Please try again.';

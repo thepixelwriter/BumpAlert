@@ -54,7 +54,7 @@ export class PwaUpdateService {
   private async promptReload(): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Update available',
-      message: 'A new version of BumpAlert is ready. Reload now to get the latest fixes?',
+      message: 'A new version of Ruttly is ready. Reload now to get the latest fixes?',
       buttons: [
         { text: 'Later', role: 'cancel' },
         {
@@ -71,7 +71,7 @@ export class PwaUpdateService {
   private async promptHardReload(): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Update required',
-      message: 'BumpAlert needs to reload to keep working correctly.',
+      message: 'Ruttly needs to reload to keep working correctly.',
       backdropDismiss: false,
       buttons: [{ text: 'Reload', handler: () => document.location.reload() }],
     });

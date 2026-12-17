@@ -1,0 +1,76 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="app-toolbar">
+    <ion-title>Drive</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="openTelemetry()" aria-label="Open detailed telemetry">
+        <ion-icon slot="icon-only" name="pulse-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="openMap()" aria-label="Open map">
+        <ion-icon slot="icon-only" name="map-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="drive-shell">
+    <header class="drive-heading">
+      <div>
+        <p class="eyebrow">LIVE DRIVE</p>
+        <h1>Road signals</h1>
+      </div>
+      <span class="monitor-pill" [class.monitoring]="isMonitoring">
+        <i></i>{{ isMonitoring ? 'Monitoring' : 'Paused' }}
+      </span>
+    </header>
+
+    <section class="speed-card" aria-label="GPS vehicle speed">
+      <svg class="speed-arc" viewBox="0 0 220 145" role="img" aria-label="Speed meter">
+        <path class="speed-arc-track" d="M22 124 A88 88 0 0 1 198 124"></path>
+        <path
+          class="speed-arc-value"
+          d="M22 124 A88 88 0 0 1 198 124"
+          [style.stroke-dashoffset]="speedArcOffset"
+        ></path>
+      </svg>
+      <div class="speed-reading" role="meter" aria-label="GPS vehicle speed" [attr.aria-valuenow]="speedKph ?? 0" aria-valuemin="0" aria-valuemax="160" [attr.aria-valuetext]="speedKph === null ? 'Waiting for GPS speed' : (speedKph | number: '1.0-0') + ' kilometers per hour'">
+        <strong>{{ speedKph === null ? '--' : (speedKph | number: '1.0-0') }}</strong>
+        <span>km/h</span>
+      </div>
+      <p class="speed-caption">{{ speedKph === null ? 'Waiting for a fresh GPS speed' : 'Current GPS speed' }}</p>
+      <p class="gps-accuracy" *ngIf="liveLocation as location">GPS accuracy ±{{ location.accuracy ?? 0 | number: '1.0-0' }} m</p>
+    </section>
+
+    <section class="signal-grid" aria-label="Live road conditions">
+      <article class="signal-card">
+        <span class="metric-label">ROAD VIBRATION</span>
+        <strong>{{ vibrationG === null ? '--' : (vibrationG | number: '1.2-2') }}</strong>
+        <small>G above normal gravity</small>
+      </article>
+      <article class="signal-card">
+        <span class="metric-label">MOTION FORCE</span>
+        <strong>{{ hasMotionSample ? (liveGForce | number: '1.2-2') : '--' }}</strong>
+        <small>Live acceleration · G</small>
+      </article>
+    </section>
+
+    <div class="permission-card" *ngIf="needsMotionPermission" role="status">
+      <ion-icon name="phone-portrait-outline"></ion-icon>
+      <div><strong>Allow motion access</strong><span>Your device needs permission before it can monitor road impacts.</span></div>
+      <ion-button size="small" (click)="enableMotionSensing()">Enable</ion-button>
+    </div>
+
+    <section class="drive-control">
+      <div>
+        <strong>{{ isMonitoring ? 'Drive monitoring is active' : 'Drive monitoring is paused' }}</strong>
+        <span>Secure your phone before starting. Never interact with the app while driving.</span>
+      </div>
+      <ion-toggle class="app-toggle" color="primary" [checked]="isMonitoring" (ionChange)="toggleMonitoring($event.detail.checked)" aria-label="Drive monitoring"></ion-toggle>
+    </section>
+
+    <ion-button expand="block" fill="outline" (click)="openTelemetry()">
+      <ion-icon slot="start" name="pulse-outline"></ion-icon>
+      Detailed telemetry
+    </ion-button>
+  </main>
+</ion-content>

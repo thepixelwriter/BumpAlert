@@ -234,7 +234,7 @@ export class SensorDetectionService implements OnDestroy {
     try {
       const alert = await this.alertController.create({
         header: 'Location Services are off',
-        message: 'BumpAlert can detect motion without GPS, but reports need Location Services for accurate coordinates.',
+        message: 'Ruttly can detect motion without GPS, but reports need Location Services for accurate coordinates.',
         buttons: [
           { text: 'Continue without GPS', role: 'cancel' },
           {

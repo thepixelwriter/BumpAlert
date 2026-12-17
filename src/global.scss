@@ -69,9 +69,21 @@ ion-badge {
 
 ion-button {
   --border-radius: var(--app-element-radius);
+  min-height: 40px;
   text-transform: none;
   font-weight: 650;
   letter-spacing: 0;
+}
+
+ion-button[size="small"] {
+  min-height: 36px;
+}
+
+ion-toggle.app-toggle {
+  width: 44px;
+  height: 24px;
+  --handle-width: 20px;
+  --handle-height: 20px;
 }
 
 ion-toolbar {
