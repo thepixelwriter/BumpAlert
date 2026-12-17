@@ -32,7 +32,7 @@
 .telemetry-layout {
   width: min(100% - 32px, 680px);
   margin: 0 auto;
-  padding: 20px 0 calc(32px + env(safe-area-inset-bottom));
+  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
 }
 
 .telemetry-heading,
@@ -44,11 +44,11 @@
 }
 
 .telemetry-heading {
-  margin-bottom: 17px;
+  margin-bottom: 8px;
 
   h1 {
     margin: 0;
-    font-size: 1.65rem;
+    font-size: 1.42rem;
     font-weight: 750;
     letter-spacing: -0.05em;
   }
@@ -77,7 +77,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 13px;
+  padding: 8px 10px;
   border: 1px solid var(--app-border-color);
   border-radius: 13px;
   background: var(--app-surface-1);
@@ -117,8 +117,8 @@
 }
 
 .live-panel {
-  padding: 15px;
-  margin-top: 12px;
+  padding: 10px;
+  margin-top: 8px;
   border: 1px solid var(--app-border-color);
   border-radius: var(--app-card-radius);
   background: var(--app-surface-1);
@@ -150,7 +150,7 @@
   strong {
     min-width: 4ch;
     color: var(--ion-text-color);
-    font-size: 1.65rem;
+    font-size: 1.45rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.04em;
@@ -203,7 +203,7 @@
 .impact-meter {
   height: 6px;
   overflow: hidden;
-  margin: 11px 0 7px;
+  margin: 7px 0 4px;
   border-radius: 99px;
   background: var(--app-surface-2);
 
@@ -223,7 +223,7 @@
 .telemetry-graph {
   display: block;
   width: 100%;
-  height: 88px;
+  height: 50px;
 }
 
 .graph-grid-line {
@@ -272,24 +272,32 @@
 
 .sensor-divider {
   height: 1px;
-  margin: 14px 0;
+  margin: 8px 0;
   background: var(--app-border-color);
 }
 
 .sensor-detail-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 13px;
+  gap: 8px;
 }
 
 .location-detail {
   display: grid;
-  align-content: start;
-  gap: 7px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
   min-width: 0;
+
+  > .metric-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }
 
 .location-detail > strong {
+  grid-column: 2;
+  grid-row: 1;
   overflow: hidden;
   font-size: 0.82rem;
   text-overflow: ellipsis;
@@ -302,6 +310,8 @@
   gap: 5px;
   color: var(--ion-color-step-400);
   font-size: 0.67rem;
+  grid-column: 3;
+  grid-row: 1;
 
   i {
     width: 6px;
@@ -316,6 +326,7 @@
 }
 
 .coordinates {
+  grid-column: 1 / -1;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -343,7 +354,7 @@
 
 .sensor-card {
   min-width: 0;
-  padding: 11px;
+  padding: 8px;
   border: 1px solid var(--app-border-color);
   border-radius: 12px;
   background: var(--app-surface-1);
@@ -354,7 +365,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 
   small {
     color: var(--ion-color-step-400);
@@ -371,9 +382,9 @@
     display: grid;
     gap: 5px;
     min-width: 0;
-    min-height: 57px;
+    min-height: 44px;
     align-content: center;
-    padding: 7px;
+    padding: 5px;
     border-radius: 9px;
     background: var(--app-surface-2);
   }
@@ -394,14 +405,14 @@
 }
 
 .sensor-sparkline {
-  margin-top: 9px;
-  padding-top: 7px;
+  margin-top: 6px;
+  padding-top: 5px;
   border-top: 1px solid var(--app-border-color);
 
   svg {
     display: block;
     width: 100%;
-    height: 45px;
+    height: 30px;
   }
 }
 
@@ -414,14 +425,14 @@
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 11px;
+  gap: 7px;
+  margin-top: 8px;
 }
 
 .summary-metric {
   display: grid;
   gap: 4px;
-  padding: 11px;
+  padding: 8px;
   border: 1px solid var(--app-border-color);
   border-radius: 12px;
   background: var(--app-surface-1);
@@ -446,8 +457,8 @@
 }
 
 .safety-note {
-  padding: 10px 12px;
-  margin: 12px 0 0;
+  padding: 8px 10px;
+  margin: 8px 0 0;
   border: 1px solid var(--alert-moderate-border);
   border-radius: 11px;
   background: var(--alert-moderate-bg);
@@ -457,7 +468,7 @@
 }
 
 .recent-section {
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .section-heading {
@@ -525,7 +536,7 @@
 }
 
 .detection-card {
-  padding: 12px;
+  padding: 9px;
   border: 1px solid var(--app-border-color);
   border-radius: 13px;
   background: var(--app-surface-1);
@@ -603,8 +614,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 1px;
-  padding-top: 8px;
-  margin-top: 9px;
+  padding-top: 5px;
+  margin-top: 6px;
   border-top: 1px solid var(--app-border-color);
 
   ion-checkbox {
@@ -712,18 +723,16 @@
     width: min(100% - 24px, 680px);
   }
 
-  @media (max-width: 560px) {
-    .sensor-card-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
   .live-panel {
-    padding: 12px;
+    padding: 9px;
   }
 
-  .sensor-detail-grid {
-    grid-template-columns: 1fr;
+  .sensor-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monitor-copy span {
+    display: none;
   }
 
   .detection-card-footer ion-button {

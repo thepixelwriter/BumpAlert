@@ -31,10 +31,14 @@ export class CommunityPage implements OnInit, OnDestroy {
   publishPreviewOpen = false;
   publishReport: PotholeReport | null = null;
   publishCaption = '';
+  selectedPhotoDataUrl: string | null = null;
+  publishMapImageFailed = false;
+  showAllDetections = false;
   safeToPostConfirmed = false;
   safetyNow = Date.now();
 
   private readonly subscriptions = new Subscription();
+  private readonly failedMapSnapshots = new Set<string>();
   private safetyTimer?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -117,8 +121,15 @@ export class CommunityPage implements OnInit, OnDestroy {
 
   get reportsToShare(): PotholeReport[] {
     return this.pendingReports
-      .filter((report) => report.status !== 'shared' && report.status !== 'dismissed')
-      .slice(0, 3);
+      .filter((report) => report.status !== 'shared' && report.status !== 'dismissed');
+  }
+
+  get visibleReportsToShare(): PotholeReport[] {
+    return this.showAllDetections ? this.reportsToShare : this.reportsToShare.slice(0, 1);
+  }
+
+  get additionalDetectionCount(): number {
+    return Math.max(0, this.reportsToShare.length - 1);
   }
 
   get initials(): string {
@@ -178,6 +189,8 @@ export class CommunityPage implements OnInit, OnDestroy {
     }
     this.publishReport = report;
     this.publishCaption = '';
+    this.selectedPhotoDataUrl = null;
+    this.publishMapImageFailed = false;
     this.safeToPostConfirmed = false;
     this.publishPreviewOpen = true;
   }
@@ -188,7 +201,27 @@ export class CommunityPage implements OnInit, OnDestroy {
     }
     this.publishPreviewOpen = false;
     this.publishReport = null;
+    this.selectedPhotoDataUrl = null;
     this.safeToPostConfirmed = false;
+  }
+
+  async selectPhoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+
+    try {
+      this.selectedPhotoDataUrl = await this.compressPhoto(file);
+    } catch (error) {
+      await this.presentToast(this.getErrorMessage(error));
+    }
+  }
+
+  removeSelectedPhoto(): void {
+    this.selectedPhotoDataUrl = null;
   }
 
   async publishToCommunity(): Promise<void> {
@@ -215,10 +248,12 @@ export class CommunityPage implements OnInit, OnDestroy {
         timestamp: report.timestamp,
         severity: report.severity,
         gForce: report.gForce,
+        photoDataUrl: this.selectedPhotoDataUrl ?? undefined,
       });
       this.telemetry.markShared([report.id]);
       this.publishPreviewOpen = false;
       this.publishReport = null;
+      this.selectedPhotoDataUrl = null;
       this.safeToPostConfirmed = false;
       await this.loadFeed();
       await this.presentToast(`Road update posted as @${user.username}.`);
@@ -270,6 +305,32 @@ export class CommunityPage implements OnInit, OnDestroy {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
+  mapSnapshotUrl(post: CommunityPost): string {
+    return this.grievanceShare.getStaticMapUrl(post.latitude, post.longitude, 640, 360, 'satellite');
+  }
+
+  publishMapSnapshotUrl(): string {
+    const report = this.publishReport;
+    if (!report) {
+      return '';
+    }
+    const latitude = Math.round(report.latitude * 1000) / 1000;
+    const longitude = Math.round(report.longitude * 1000) / 1000;
+    return this.grievanceShare.getStaticMapUrl(latitude, longitude, 640, 360, 'satellite');
+  }
+
+  hasMapSnapshotFailed(postId: string): boolean {
+    return this.failedMapSnapshots.has(postId);
+  }
+
+  onMapSnapshotError(postId: string): void {
+    this.failedMapSnapshots.add(postId);
+  }
+
+  communityPhotoUrl(photoKey: string | null): string {
+    return photoKey ? this.community.getPhotoUrl(photoKey) : '';
+  }
+
   signOut(): void {
     this.auth.signOut();
     void this.presentToast('You are signed out.');
@@ -285,6 +346,68 @@ export class CommunityPage implements OnInit, OnDestroy {
 
   trackPost(_index: number, post: CommunityPost): string {
     return post.id;
+  }
+
+  private async compressPhoto(file: File): Promise<string> {
+    if (!/^image\/(jpeg|png|webp|heic|heif|avif|gif|bmp)$/i.test(file.type)) {
+      throw new Error('Choose a JPEG, PNG, WebP, or HEIC photo.');
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      throw new Error('Choose a photo smaller than 12 MiB.');
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('The selected photo could not be opened.'));
+        image.src = objectUrl;
+      });
+
+      const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) {
+        throw new Error('Photo compression is unavailable on this device.');
+      }
+
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      for (const quality of [0.82, 0.7, 0.58]) {
+        const blob = await new Promise<Blob | null>((resolve) => {
+          canvas.toBlob(resolve, 'image/jpeg', quality);
+        });
+        if (!blob) {
+          throw new Error('The selected photo could not be compressed.');
+        }
+        if (blob.size <= 768 * 1024) {
+          return await this.readAsDataUrl(blob);
+        }
+      }
+      throw new Error('Choose a smaller photo. Photos must be under 768 KiB after compression.');
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  private readAsDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('The selected photo could not be read.'));
+        }
+      };
+      reader.onerror = () => reject(reader.error ?? new Error('The selected photo could not be read.'));
+      reader.readAsDataURL(blob);
+    });
   }
 
   private async startRideMonitoring(): Promise<void> {

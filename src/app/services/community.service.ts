@@ -14,6 +14,7 @@ export interface CommunityPost {
   timestamp: number;
   severity: HazardSeverity;
   gForce: number;
+  photoKey: string | null;
   createdAt: string;
 }
 
@@ -24,6 +25,7 @@ export interface CommunityPostDraft {
   timestamp: number;
   severity: HazardSeverity;
   gForce: number;
+  photoDataUrl?: string;
 }
 
 interface CommunityFeedResponse {
@@ -58,5 +60,9 @@ export class CommunityService {
       this.http.post<{ post: CommunityPost }>(`${API_BASE_URL}/community/posts`, draft, { headers }),
     );
     return response.post;
+  }
+
+  getPhotoUrl(photoKey: string): string {
+    return `${API_BASE_URL}/community/images/${encodeURIComponent(photoKey)}`;
   }
 }

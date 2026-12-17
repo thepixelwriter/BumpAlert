@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-endpoint';
 
@@ -16,6 +16,11 @@ export interface AuthUser {
 interface AuthSession {
   token: string;
   user: AuthUser;
+}
+
+export interface UsernameAvailability {
+  available: boolean;
+  remainingChanges: number;
 }
 
 type AuthResponse = AuthSession;
@@ -77,14 +82,28 @@ export class AuthService {
     return response.user;
   }
 
-  async updateUsername(username: string): Promise<AuthUser> {
+  async checkUsernameAvailability(username: string): Promise<UsernameAvailability> {
+    const session = this.sessionSubject.value;
+    if (!session) {
+      throw new Error('Sign in before checking username availability.');
+    }
+
+    return firstValueFrom(
+      this.http.get<UsernameAvailability>(`${API_BASE_URL}/auth/username-availability`, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${session.token}` }),
+        params: new HttpParams().set('username', username),
+      }),
+    );
+  }
+
+  async updateUsername(username: string): Promise<{ user: AuthUser; remainingChanges: number }> {
     const session = this.sessionSubject.value;
     if (!session) {
       throw new Error('Sign in before changing your username.');
     }
 
     const response = await firstValueFrom(
-      this.http.patch<{ username: string }>(`${API_BASE_URL}/auth/username`, { username }, {
+      this.http.patch<{ username: string; remainingChanges: number }>(`${API_BASE_URL}/auth/username`, { username }, {
         headers: new HttpHeaders({ Authorization: `Bearer ${session.token}` }),
       }),
     );
@@ -93,21 +112,61 @@ export class AuthService {
       user: { ...session.user, username: response.username },
     };
     this.saveSession(updatedSession);
-    return updatedSession.user;
+    return { user: updatedSession.user, remainingChanges: response.remainingChanges };
+  }
+
+  async validateStoredSession(): Promise<void> {
+    const session = this.sessionSubject.value;
+    if (!session) {
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.http.get<{ valid: boolean }>(`${API_BASE_URL}/auth/session`, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${session.token}` }),
+      }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.clearSession();
+        return;
+      }
+      console.warn('BumpAlert: unable to validate the saved sign-in session', error);
+    }
   }
 
   signOut(): void {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    this.sessionSubject.next(null);
+    const token = this.accessToken;
+    this.clearSession();
+    if (!token) {
+      return;
+    }
+
+    void firstValueFrom(this.http.post<void>(`${API_BASE_URL}/auth/logout`, {}, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${token}` }),
+    })).catch((error: unknown) => {
+      console.warn('BumpAlert: server session could not be revoked during sign-out', error);
+    });
+  }
+
+  invalidateSession(): void {
+    this.clearSession();
   }
 
   private saveSession(session: AuthSession): void {
-    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
     this.sessionSubject.next(session);
   }
 
   private readStoredSession(): AuthSession | null {
-    const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    let stored = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!stored) {
+      stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (stored) {
+        localStorage.setItem(SESSION_STORAGE_KEY, stored);
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }
     if (!stored) {
       return null;
     }
@@ -117,11 +176,21 @@ export class AuthService {
       if (isAuthSession(session)) {
         return session;
       }
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      this.removeStoredSession();
     } catch (error) {
       console.warn('BumpAlert: unable to restore the saved sign-in session', error);
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      this.removeStoredSession();
     }
     return null;
+  }
+
+  private clearSession(): void {
+    this.removeStoredSession();
+    this.sessionSubject.next(null);
+  }
+
+  private removeStoredSession(): void {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
   }
 }

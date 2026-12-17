@@ -40,14 +40,19 @@
     </div>
 
     <section class="local-detections" *ngIf="reportsToShare.length">
-      <div class="section-heading">
+      <div class="section-heading detection-heading">
         <div>
           <p class="eyebrow">YOUR RIDE</p>
           <h2>New detections</h2>
         </div>
-        <a routerLink="/tabs/telemetry">View telemetry</a>
+        <div class="detection-heading-actions">
+          <button type="button" *ngIf="additionalDetectionCount" (click)="showAllDetections = !showAllDetections">
+            {{ showAllDetections ? 'Show less' : 'Show ' + additionalDetectionCount + ' more' }}
+          </button>
+          <a routerLink="/tabs/telemetry">Telemetry</a>
+        </div>
       </div>
-      <article class="local-detection-card" *ngFor="let report of reportsToShare">
+      <article class="local-detection-card" *ngFor="let report of visibleReportsToShare">
         <div class="severity-icon" [ngClass]="'severity-' + report.severity">
           <ion-icon name="warning-outline"></ion-icon>
         </div>
@@ -97,6 +102,29 @@
           </header>
 
           <p class="post-caption" *ngIf="post.caption">{{ post.caption }}</p>
+          <div class="post-media">
+            <img
+              *ngIf="post.photoKey; else satelliteMap"
+              [src]="communityPhotoUrl(post.photoKey)"
+              alt="Photo shared with this road update"
+              loading="lazy"
+            />
+            <ng-template #satelliteMap>
+              <img
+                *ngIf="!hasMapSnapshotFailed(post.id)"
+                [src]="mapSnapshotUrl(post)"
+                alt="Satellite map of the approximate road-update area"
+                loading="lazy"
+                (error)="onMapSnapshotError(post.id)"
+              />
+              <div class="map-snapshot-fallback" *ngIf="hasMapSnapshotFailed(post.id)">
+                <ion-icon name="map-outline"></ion-icon>
+                <span>Satellite preview unavailable</span>
+                <button type="button" (click)="openMap(post)">Open map</button>
+              </div>
+            </ng-template>
+            <span class="post-media-label" *ngIf="!post.photoKey">SATELLITE MAP</span>
+          </div>
           <div class="road-alert-card" [ngClass]="'alert-' + post.severity">
             <div class="alert-card-top">
               <span class="severity-chip">
@@ -161,6 +189,38 @@
           <div class="severity-icon" [ngClass]="'severity-' + report.severity"><ion-icon name="warning-outline"></ion-icon></div>
           <div><strong>{{ report.severity | titlecase }} road impact</strong><span>{{ report.gForce | number: '1.1-1' }} G · {{ report.timestamp | date: 'shortTime' }}</span></div>
         </div>
+        <section class="publish-photo-section" aria-label="Road update photo">
+          <div class="publish-photo-heading">
+            <div><strong>Add a photo</strong><span>Optional. Without one, the post uses a satellite map.</span></div>
+            <input #photoPicker type="file" accept="image/*" capture="environment" (change)="selectPhoto($event)" hidden>
+            <ion-button size="small" fill="outline" (click)="photoPicker.click()">
+              <ion-icon slot="start" name="camera-outline"></ion-icon>
+              {{ selectedPhotoDataUrl ? 'Change' : 'Add photo' }}
+            </ion-button>
+          </div>
+          <img
+            *ngIf="selectedPhotoDataUrl; else publishSatelliteMap"
+            class="publish-photo-preview"
+            [src]="selectedPhotoDataUrl"
+            alt="Selected road photo preview"
+          />
+          <ng-template #publishSatelliteMap>
+            <img
+              *ngIf="!publishMapImageFailed"
+              class="publish-photo-preview"
+              [src]="publishMapSnapshotUrl()"
+              alt="Satellite map preview of the approximate road-update area"
+              (error)="publishMapImageFailed = true"
+            />
+            <div class="map-snapshot-fallback publish-map-fallback" *ngIf="publishMapImageFailed">
+              <ion-icon name="map-outline"></ion-icon>
+              <span>Satellite preview unavailable</span>
+            </div>
+          </ng-template>
+          <ion-button *ngIf="selectedPhotoDataUrl" size="small" fill="clear" color="medium" (click)="removeSelectedPhoto()">
+            Remove photo
+          </ion-button>
+        </section>
         <ion-textarea
           label="Add a note (optional)"
           labelPlacement="stacked"

@@ -135,7 +135,7 @@ export class GrievanceShareService {
       size: `${width}x${height}`,
       scale: '2',
       maptype: mapType || 'roadmap',
-      markers: `color:red%7C${latitude},${longitude}`,
+      markers: `color:red|${latitude},${longitude}`,
     });
 
     if (safeApiKey) {

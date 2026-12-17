@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIApplicationSupportsShakeToEdit</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>BumpAlert uses your location to tag detected road bumps on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

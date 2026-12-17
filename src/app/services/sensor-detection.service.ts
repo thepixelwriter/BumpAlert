@@ -185,8 +185,8 @@ export class SensorDetectionService implements OnDestroy {
     if (this.listening) {
       return;
     }
-    this.listening = true;
     this.motionListener = await Motion.addListener('accel', (event) => this.handleAccelEvent(event));
+    this.listening = true;
     try {
       this.orientationListener = await Motion.addListener('orientation', (event) => {
         this.liveGyroscopeSubject.next({

@@ -12,6 +12,11 @@ const routes: Routes = [
         loadChildren: () => import('../pages/community/community.module').then((m) => m.CommunityPageModule),
       },
       {
+        path: 'ride',
+        redirectTo: '/tabs/telemetry',
+        pathMatch: 'full',
+      },
+      {
         path: 'telemetry',
         loadChildren: () => import('../pages/review/review.module').then((m) => m.ReviewPageModule),
       },

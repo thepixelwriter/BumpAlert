@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { PwaUpdateService } from './services/pwa-update.service';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -10,13 +11,14 @@ import { PwaUpdateService } from './services/pwa-update.service';
   standalone: false,
 })
 export class AppComponent {
-  constructor(private readonly pwaUpdate: PwaUpdateService) {
+  constructor(private readonly pwaUpdate: PwaUpdateService, private readonly auth: AuthService) {
     const savedTheme = localStorage.getItem('bumpalert_theme');
     const theme = savedTheme === 'night' ? 'night' : 'day';
     this.applyTheme(theme);
     this.pwaUpdate.init();
     this.disableNativeServiceWorker();
     this.configureNativeStatusBar(theme);
+    void this.auth.validateStoredSession();
   }
 
   private applyTheme(theme: 'day' | 'night'): void {

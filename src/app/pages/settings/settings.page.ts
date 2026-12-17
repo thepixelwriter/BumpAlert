@@ -29,6 +29,8 @@ export class SettingsPage implements OnInit, OnDestroy {
   currentUser: AuthUser | null = null;
   usernameDraft = '';
   isUpdatingUsername = false;
+  usernameAvailability: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current' | 'limit-reached' | 'error' = 'idle';
+  usernameChangesRemaining = 2;
   appVersion = '1.2.0';
   buildNumber = '2026.08.21';
 
@@ -37,6 +39,8 @@ export class SettingsPage implements OnInit, OnDestroy {
   private permSub?: Subscription;
   private vehicleModeSub?: Subscription;
   private accountSub?: Subscription;
+  private usernameCheckTimer?: ReturnType<typeof setTimeout>;
+  private usernameCheckRequestId = 0;
 
   constructor(
     private readonly telemetryService: TelemetryService,
@@ -54,13 +58,23 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.onThemeChange(this.selectedTheme);
     this.currentUser = this.auth.currentUser;
     this.usernameDraft = this.currentUser?.username ?? '';
+    if (this.currentUser) {
+      void this.checkUsernameAvailability(this.usernameDraft);
+    }
     this.accountSub = this.auth.session$.subscribe((session) => {
       const previousUserId = this.currentUser?.id;
       this.currentUser = session?.user ?? null;
       if (!session) {
         this.usernameDraft = '';
+        this.usernameAvailability = 'idle';
+        this.usernameChangesRemaining = 2;
+        this.usernameCheckRequestId += 1;
+        if (this.usernameCheckTimer) {
+          clearTimeout(this.usernameCheckTimer);
+        }
       } else if (previousUserId !== session.user.id || !this.usernameDraft) {
         this.usernameDraft = session.user.username;
+        void this.checkUsernameAvailability(this.usernameDraft);
       }
     });
     this.isSensingActive = this.sensorDetection.isListening;
@@ -94,6 +108,9 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.permSub?.unsubscribe();
     this.vehicleModeSub?.unsubscribe();
     this.accountSub?.unsubscribe();
+    if (this.usernameCheckTimer) {
+      clearTimeout(this.usernameCheckTimer);
+    }
   }
 
   onThemeChange(theme: 'day' | 'night'): void {
@@ -172,18 +189,46 @@ export class SettingsPage implements OnInit, OnDestroy {
       await this.presentToast('Use 3-30 letters, numbers, periods, or underscores.');
       return;
     }
+    if (this.usernameAvailability !== 'available' || this.usernameChangesRemaining <= 0) {
+      await this.presentToast('Check username availability before saving.');
+      return;
+    }
 
     this.isUpdatingUsername = true;
     try {
-      const user = await this.auth.updateUsername(username);
-      this.currentUser = user;
-      this.usernameDraft = user.username;
-      await this.presentToast(`Your username is now @${user.username}.`);
+      const result = await this.auth.updateUsername(username);
+      this.currentUser = result.user;
+      this.usernameDraft = result.user.username;
+      this.usernameChangesRemaining = result.remainingChanges;
+      this.usernameAvailability = 'current';
+      this.usernameCheckRequestId += 1;
+      await this.presentToast(`Your username is now @${result.user.username}.`);
     } catch (error) {
       await this.presentToast(this.getErrorMessage(error));
     } finally {
       this.isUpdatingUsername = false;
     }
+  }
+
+  onUsernameDraftChange(value: string | null | undefined): void {
+    this.usernameDraft = value ?? '';
+    this.usernameCheckRequestId += 1;
+    this.usernameAvailability = 'idle';
+    if (this.usernameCheckTimer) {
+      clearTimeout(this.usernameCheckTimer);
+    }
+    if (!this.usernameDraft.trim()) {
+      return;
+    }
+    if (!/^[A-Za-z0-9._]{3,30}$/.test(this.usernameDraft.trim())) {
+      this.usernameAvailability = 'invalid';
+      return;
+    }
+
+    this.usernameAvailability = 'checking';
+    this.usernameCheckTimer = setTimeout(() => {
+      void this.checkUsernameAvailability(this.usernameDraft);
+    }, 350);
   }
 
   async exportTelemetryJson(): Promise<void> {
@@ -240,6 +285,37 @@ export class SettingsPage implements OnInit, OnDestroy {
   private async presentToast(message: string): Promise<void> {
     const toast = await this.toastCtrl.create({ message, duration: 2000, position: 'bottom' });
     await toast.present();
+  }
+
+  private async checkUsernameAvailability(username: string): Promise<void> {
+    const currentUser = this.currentUser;
+    const normalized = username.trim().toLowerCase();
+    if (!currentUser || !/^[A-Za-z0-9._]{3,30}$/.test(normalized)) {
+      this.usernameAvailability = username.trim() ? 'invalid' : 'idle';
+      return;
+    }
+
+    const requestId = ++this.usernameCheckRequestId;
+    this.usernameAvailability = 'checking';
+    try {
+      const result = await this.auth.checkUsernameAvailability(normalized);
+      if (requestId !== this.usernameCheckRequestId) {
+        return;
+      }
+      this.usernameChangesRemaining = result.remainingChanges;
+      if (normalized === currentUser.username.toLowerCase()) {
+        this.usernameAvailability = 'current';
+      } else if (result.remainingChanges === 0) {
+        this.usernameAvailability = 'limit-reached';
+      } else {
+        this.usernameAvailability = result.available ? 'available' : 'taken';
+      }
+    } catch (error) {
+      if (requestId === this.usernameCheckRequestId) {
+        this.usernameAvailability = 'error';
+        console.warn('BumpAlert: could not check username availability', error);
+      }
+    }
   }
 
   private getErrorMessage(error: unknown): string {

@@ -47,17 +47,29 @@
             autocapitalize="off"
             maxlength="30"
             [(ngModel)]="usernameDraft"
+            (ngModelChange)="onUsernameDraftChange($event)"
             aria-label="Username"
           ></ion-input>
           <ion-button
             size="small"
             (click)="updateUsername()"
-            [disabled]="isUpdatingUsername || !usernameDraft.trim() || usernameDraft.trim().toLowerCase() === currentUser.username"
+            [disabled]="isUpdatingUsername || usernameAvailability !== 'available' || usernameChangesRemaining === 0"
           >
             {{ isUpdatingUsername ? 'Saving' : 'Save' }}
           </ion-button>
         </div>
         <small>3-30 characters: letters, numbers, periods, and underscores.</small>
+        <small class="username-status" [class.username-status-available]="usernameAvailability === 'available'">
+          <ng-container [ngSwitch]="usernameAvailability">
+            <span *ngSwitchCase="'checking'">Checking availability…</span>
+            <span *ngSwitchCase="'available'">Available · {{ usernameChangesRemaining }} changes remaining</span>
+            <span *ngSwitchCase="'taken'">That username is already taken.</span>
+            <span *ngSwitchCase="'invalid'">Enter 3-30 valid characters to check availability.</span>
+            <span *ngSwitchCase="'current'">Current username · {{ usernameChangesRemaining }} changes remaining</span>
+            <span *ngSwitchCase="'limit-reached'">You have used both username changes.</span>
+            <span *ngSwitchCase="'error'">Could not check availability. Check your connection and try again.</span>
+          </ng-container>
+        </small>
       </div>
     </section>
 

@@ -158,6 +158,8 @@ npm run build
 npx cap sync
 ```
 
+Native builds use `https://api.bumpalert.thepixelwriter.com/api` over HTTPS. The Android WebView origin is configured as `https://localhost`, and iOS uses `capacitor://localhost`; both origins are allowlisted by the API.
+
 Open the native project in its platform IDE:
 
 ```bash

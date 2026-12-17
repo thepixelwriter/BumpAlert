@@ -1,6 +1,6 @@
 import { NgModule, isDevMode } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { RouteReuseStrategy } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 
@@ -8,6 +8,7 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
+import { authSessionInterceptor } from './services/auth-session.interceptor';
 import { ServiceWorkerModule } from '@angular/service-worker';
 
 @NgModule({
@@ -19,7 +20,7 @@ import { ServiceWorkerModule } from '@angular/service-worker';
     registrationStrategy: 'registerWhenStable:30000'
   })],
   providers: [
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([authSessionInterceptor])),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
   ],
   bootstrap: [AppComponent],
