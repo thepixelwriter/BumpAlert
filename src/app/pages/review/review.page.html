@@ -1,319 +1,181 @@
-<ion-header class="ion-no-border review-spacer-header">
-  <ion-toolbar class="review-spacer-toolbar app-brand-toolbar">
-    <div class="brand-lockup" aria-label="BumpAlert app title">
-      <span class="brand-bump">Bump</span><span class="brand-alert">Alert</span>
+<ion-header class="ion-no-border">
+  <ion-toolbar class="telemetry-toolbar">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" routerLink="/tabs/community" aria-label="Road feed">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <div class="brand-lockup" aria-label="BumpAlert">
+      <span class="brand-mark"><ion-icon name="warning-outline"></ion-icon></span>
+      <span>BumpAlert</span>
     </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/settings" aria-label="Settings">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="review-canvas-content">
-
-  <!-- Pull down the screen to reload / fetch fresh telemetry -->
-  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
-    <ion-refresher-content
-      pullingIcon="chevron-down-circle-outline"
-      pullingText="Pull down to refresh telemetry..."
-      refreshingSpinner="crescent"
-      refreshingText="Refreshing road hazard zones..."
-    ></ion-refresher-content>
-  </ion-refresher>
-
-  <!-- Main Content Wrapper -->
-  <div class="canvas-wrapper">
-
-    <!-- Metrics Summary Dashboard Canvas (No >= or <= symbols) -->
-    <section class="summary-section">
-      <div class="telemetry-actions">
-        <div><h1>Live Telemetry</h1><p>Live road anomaly detection</p></div>
-        <ion-button size="small" fill="outline" class="show-map-button" (click)="showOnMap()"><ion-icon slot="start" name="map-outline"></ion-icon>Map</ion-button>
+<ion-content class="telemetry-content">
+  <main class="telemetry-layout">
+    <header class="telemetry-heading">
+      <div>
+        <p class="eyebrow">YOUR RIDE</p>
+        <h1>Live telemetry</h1>
+        <p>Clear signals. Useful road context.</p>
       </div>
-      <section class="live-impact-card" aria-label="Live motion telemetry graph">
-        <div class="impact-readout">
-          <span class="telemetry-label">Impact</span>
-          <strong class="impact-value"><span>{{ stableImpactG | number: '1.2-2' }}</span><small>G</small></strong>
-          <div class="impact-meter" role="meter" aria-label="Current impact force" [attr.aria-valuenow]="stableImpactG" aria-valuemin="0" aria-valuemax="5"><i [style.width.%]="stableImpactG / 5 * 100"></i></div>
-          <em>{{ stableImpactG > 0 ? 'Anomaly detected' : 'Monitoring vibration' }}</em>
-        </div>
-        <div class="accelerometer-readout">
-          <span class="telemetry-label">Accelerometer <small>m/s<sup>2</sup></small></span>
-          <div class="axis-values" aria-label="Live accelerometer axes"><output>X: {{ acceleration.x | number: '1.2-2' }}</output><output>Y: {{ acceleration.y | number: '1.2-2' }}</output><output>Z: {{ acceleration.z | number: '1.2-2' }}</output></div>
-        </div>
-        <div class="gyro-readout">
-          <span class="telemetry-label">Gyroscope <small>&deg;/s</small></span>
-          <div class="axis-values" aria-label="Live gyroscope axes"><output>&alpha;: {{ gyroscope?.alpha ?? 0 | number: '1.2-2' }}</output><output>&beta;: {{ gyroscope?.beta ?? 0 | number: '1.2-2' }}</output><output>&gamma;: {{ gyroscope?.gamma ?? 0 | number: '1.2-2' }}</output></div>
-        </div>
-        <div class="location-readout">
-          <div class="location-heading"><span class="telemetry-label">{{ liveLocation ? 'Area' : 'GPS location' }}</span><span class="sensor-state" [class.sensor-state-live]="!!liveLocation">{{ locationStatus }}</span></div>
-          <strong class="location-name">{{ locationName }}</strong>
-          <div class="compass-readout"><div class="compass-dial" [style.transform]="'rotate(' + (compassHeading === null ? 0 : -compassHeading) + 'deg)'" aria-hidden="true"><span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span><i></i></div><span>Compass</span><strong>{{ compassHeading === null ? '--' : (compassHeading | number: '1.0-0') }}&deg; {{ compassDirection }}</strong></div>
-          <div class="location-values" *ngIf="liveLocation as location; else noLocation">
-            <output>{{ location.latitude | number: '1.5-5' }}&deg; N</output>
-            <output>{{ location.longitude | number: '1.5-5' }}&deg; E</output>
-            <small>&plusmn;{{ location.accuracy ?? 0 | number: '1.0-0' }} m</small>
-          </div>
-          <ng-template #noLocation><div class="location-values location-placeholder"><output>--.-----&deg; N</output><output>--.-----&deg; E</output><small>Waiting for GPS</small></div></ng-template>
-        </div>
-        <div class="live-waveform" aria-label="Live impact history">
-          <div class="telemetry-graph-legend"><span><i class="legend-impact"></i>Impact</span><span><i class="legend-vibration"></i>Vibration</span><span><i class="legend-acceleration"></i>Accel</span><span><i class="legend-gyro"></i>Gyro</span></div>
-          <svg class="telemetry-graph" viewBox="0 0 640 150" preserveAspectRatio="none" role="img" aria-label="Combined live impact vibration accelerometer gyroscope graph">
-            <path class="graph-grid-line" d="M0 25H640 M0 75H640 M0 125H640"></path>
-            <polyline class="graph-line graph-impact" [attr.points]="graphPoints(impactGraph, 5)"></polyline>
-            <polyline class="graph-line graph-vibration" [attr.points]="graphPoints(vibrationGraph, 5)"></polyline>
-            <polyline class="graph-line graph-acceleration" [attr.points]="graphPoints(accelerationGraph, 20)"></polyline>
-            <polyline class="graph-line graph-gyro" [attr.points]="graphPoints(gyroscopeGraph, 180)"></polyline>
-          </svg>
-          <div class="waveform-footer"><span>Live sensor history</span><strong>{{ impactStatus }} · Compass {{ compassHeading | number: '1.0-0' }}&deg;</strong></div>
-        </div>
-      </section>
-      <div class="metrics-grid">
-        <!-- Metric 1: Total -->
-        <div class="metric-card">
-          <div class="metric-header-row">
-            <span class="metric-caption">TOTAL DETECTIONS</span>
-            <span class="status-indicator-dot dot-neutral"></span>
-          </div>
-          <div class="metric-number-row">
-            <span class="metric-value">{{ totalHazardsCount }}</span>
-            <span class="metric-unit">events</span>
-          </div>
-        </div>
+      <ion-button fill="outline" size="small" class="map-button" (click)="showOnMap()">
+        <ion-icon slot="start" name="map-outline"></ion-icon>
+        Map
+      </ion-button>
+    </header>
 
-        <!-- Metric 2: Alarming -->
-        <div class="metric-card metric-alarming-card">
-          <div class="metric-header-row">
-            <span class="metric-caption">ALARMING</span>
-            <span class="status-indicator-dot dot-alarming"></span>
-          </div>
-          <div class="metric-number-row">
-            <span class="metric-value text-alarming">{{ alarmingCount }}</span>
-            <span class="metric-unit text-muted">critical</span>
-          </div>
-        </div>
+    <section class="monitor-strip" [class.monitoring]="isSensingActive">
+      <span class="monitor-indicator" [class.monitor-indicator-on]="isSensingActive"></span>
+      <div class="monitor-copy">
+        <strong>{{ isSensingActive ? 'Monitoring road impacts' : 'Monitoring paused' }}</strong>
+        <span>{{ isSensingActive ? 'Sensors are active for this ride.' : 'Resume sensing when you are ready.' }}</span>
+      </div>
+      <ion-button size="small" fill="outline" (click)="toggleSensing()">
+        {{ isSensingActive ? 'Pause' : 'Resume' }}
+      </ion-button>
+    </section>
 
-        <!-- Metric 3: Severe -->
-        <div class="metric-card metric-severe-card">
-          <div class="metric-header-row">
-            <span class="metric-caption">SEVERE</span>
-            <span class="status-indicator-dot dot-severe"></span>
+    <section class="live-panel" aria-label="Live ride sensors">
+      <div class="impact-topline">
+        <div>
+          <span class="metric-label">LIVE IMPACT</span>
+          <div class="impact-reading">
+            <strong>{{ stableImpactG | number: '1.2-2' }}</strong><span>G</span>
           </div>
-          <div class="metric-number-row">
-            <span class="metric-value text-severe">{{ severeCount }}</span>
-            <span class="metric-unit text-muted">hazards</span>
-          </div>
+          <p>{{ impactStatus }}</p>
         </div>
+        <div class="impact-state" [class.impact-state-hot]="isImpactDetected">
+          <span></span>{{ isImpactDetected ? 'Road impact' : 'Smooth ride' }}
+        </div>
+      </div>
 
-        <!-- Metric 4: Peak G-Force -->
-        <div class="metric-card">
-          <div class="metric-header-row">
-            <span class="metric-caption">PEAK IMPACT</span>
-            <span class="status-indicator-dot dot-primary"></span>
+      <div class="impact-meter" role="meter" aria-label="Current impact force" [attr.aria-valuenow]="stableImpactG" aria-valuemin="0" aria-valuemax="5">
+        <span [style.width.%]="stableImpactG / 5 * 100"></span>
+      </div>
+
+      <div class="graph-wrap" aria-label="Live impact history">
+        <svg class="telemetry-graph" viewBox="0 0 640 120" preserveAspectRatio="none" role="img" aria-label="Impact force history">
+          <path class="graph-grid-line" d="M0 25H640 M0 60H640 M0 95H640"></path>
+          <polyline class="graph-line" [attr.points]="graphPoints(impactGraph, 5)"></polyline>
+        </svg>
+        <div class="graph-caption"><span>Recent impact history</span><span>0–5 G scale</span></div>
+      </div>
+
+      <div class="sensor-divider"></div>
+      <div class="sensor-detail-grid">
+        <div class="location-detail">
+          <span class="metric-label">CURRENT AREA</span>
+          <strong>{{ locationName }}</strong>
+          <span class="location-state"><i [class.location-state-live]="!!liveLocation"></i>{{ locationStatus }}</span>
+          <div class="coordinates" *ngIf="liveLocation as location; else waitingForLocation">
+            <span>{{ location.latitude | number: '1.4-4' }}, {{ location.longitude | number: '1.4-4' }}</span>
+            <small>±{{ location.accuracy ?? 0 | number: '1.0-0' }} m</small>
           </div>
-          <div class="metric-number-row">
-            <span class="metric-value text-primary">{{ maxGForce | number: '1.2-2' }}</span>
-            <span class="metric-unit">G-Force</span>
+          <ng-template #waitingForLocation><span class="coordinates">Waiting for a GPS fix</span></ng-template>
+        </div>
+        <div class="axes-detail">
+          <span class="metric-label">ACCELERATION <small>m/s²</small></span>
+          <div class="axis-grid">
+            <span>X <strong>{{ acceleration.x | number: '1.1-1' }}</strong></span>
+            <span>Y <strong>{{ acceleration.y | number: '1.1-1' }}</strong></span>
+            <span>Z <strong>{{ acceleration.z | number: '1.1-1' }}</strong></span>
+          </div>
+          <div class="gyro-line" *ngIf="gyroscope as gyro">
+            Gyroscope <span>{{ gyro.alpha | number: '1.0-0' }}° / {{ gyro.beta | number: '1.0-0' }}° / {{ gyro.gamma | number: '1.0-0' }}°/s</span>
           </div>
         </div>
       </div>
     </section>
 
-    <p class="sharing-safety-note" *ngIf="!canInteractWithReports" role="status">
-      Sharing, editing, exporting, and clearing are disabled until GPS reports a fresh speed at or below 5 km/h.
+    <section class="metrics-grid" aria-label="Ride summary">
+      <div class="summary-metric">
+        <span class="metric-label">DETECTIONS</span>
+        <strong>{{ totalHazardsCount }}</strong>
+        <small>this ride</small>
+      </div>
+      <div class="summary-metric">
+        <span class="metric-label">SEVERE</span>
+        <strong>{{ severeCount + alarmingCount }}</strong>
+        <small>higher impact</small>
+      </div>
+      <div class="summary-metric">
+        <span class="metric-label">PEAK FORCE</span>
+        <strong>{{ maxGForce | number: '1.1-1' }}<small>G</small></strong>
+        <small>recorded</small>
+      </div>
+    </section>
+
+    <p class="safety-note" *ngIf="!canInteractWithReports" role="status">
+      Sharing and review actions unlock when the bike is stopped and a recent GPS speed reading is available.
     </p>
 
-    <!-- Section Header (corrected radii to radius) -->
-    <div class="section-title-wrapper">
-      <div>
-        <h2 class="section-heading">Road Hazard Zones</h2>
-        <p class="section-subtext">Grouped within 500m proximity radius</p>
-      </div>
-      <span class="cluster-count-badge">{{ clusters.length }} zones</span>
-    </div>
-
-    <!-- Empty State -->
-    <div class="empty-state-canvas" *ngIf="clusters.length === 0">
-      <div class="empty-icon-ring">
-        <ion-icon name="shield-checkmark-outline"></ion-icon>
-      </div>
-      <h3 class="empty-title">No detections yet</h3>
-      <p class="empty-desc">Start ride sensing to monitor live telemetry. Confirmed impacts will appear here during this session.</p>
-    </div>
-
-    <!-- Grouped Clusters Canvas (Collapsed by default, No Left Border) -->
-    <div class="clusters-container" *ngIf="clusters.length > 0">
-      
-      <div *ngFor="let cluster of clusters; let i = index" class="cluster-node">
-        
-        <!-- Cluster Summary Card (Clean uniform border, No Left Stripe) -->
-        <div
-          class="cluster-summary-card"
-          (click)="toggleCluster(cluster.id)"
-        >
-          <div class="cluster-card-body">
-            <!-- Top Status Row -->
-            <div class="cluster-meta-row">
-              <div class="badges-flex">
-                <span class="tier-pill" [ngClass]="'pill-' + cluster.dominantSeverity">
-                  <span class="pill-dot" [ngClass]="'dot-' + cluster.dominantSeverity"></span>
-                  {{ getDominantSeverityLabel(cluster.dominantSeverity) }}
-                </span>
-                <span class="status-pill" [ngClass]="'status-' + cluster.status">
-                  {{ cluster.status | uppercase }}
-                </span>
-              </div>
-              <ion-icon
-                [name]="isClusterExpanded(cluster.id) ? 'chevron-up' : 'chevron-down'"
-                class="cluster-expand-chevron"
-              ></ion-icon>
-            </div>
-
-            <!-- Meaningful Everyday Title and Coordinates -->
-            <div class="cluster-headline-row">
-              <h3 class="cluster-name">Road Hazard Zone {{ i + 1 }}</h3>
-              <p class="cluster-sub-count">
-                {{ cluster.totalDetections }} {{ cluster.totalDetections === 1 ? 'road impact' : 'road impacts' }} recorded
-              </p>
-              <p class="cluster-coords">
-                Zone Center: {{ cluster.center.latitude | number: '1.5-5' }}° N, {{ cluster.center.longitude | number: '1.5-5' }}° E
-              </p>
-            </div>
-
-            <!-- Stats & Action Footer -->
-            <div class="cluster-footer-row">
-              <div class="cluster-stat-item">
-                <span class="stat-meta-label">Peak Impact:</span>
-                <span class="stat-meta-val" [ngClass]="'text-' + cluster.dominantSeverity">
-                  {{ cluster.peakGForce | number: '1.2-2' }} G
-                </span>
-              </div>
-
-              <div class="cluster-stat-item">
-                <span class="stat-meta-label">Recorded:</span>
-                <span class="stat-meta-val text-muted">
-                  {{ cluster.earliestTimestamp | date: 'shortTime' }} – {{ cluster.latestTimestamp | date: 'shortTime' }}
-                </span>
-              </div>
-
-              <div class="cluster-submit-action">
-                <ion-button
-                  size="small"
-                  fill="clear"
-                  class="submit-cluster-btn"
-                  (click)="selectClusterForSharing($event, cluster)"
-                  [disabled]="!canInteractWithReports"
-                >
-                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-                  Select zone
-                </ion-button>
-              </div>
-            </div>
-          </div>
+    <section class="recent-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">RIDE LOG</p>
+          <h2>Recent detections <span>{{ totalHazardsCount }}</span></h2>
         </div>
-
-        <!-- Nested Individual Detections (Only visible when tapped/expanded) -->
-        <div class="nested-detections-canvas" *ngIf="isClusterExpanded(cluster.id)">
-          <div
-            *ngFor="let report of cluster.reports"
-            class="detection-entry-card"
-          >
-            <div class="detection-entry-body">
-              <!-- Left: Detection Telemetry Data -->
-              <div class="telemetry-info-col">
-                <div class="telemetry-primary-row">
-                  <span class="entry-tier-badge" [ngClass]="'badge-' + report.severity">
-                    {{ report.severity | uppercase }}
-                  </span>
-                  <span class="entry-gforce-val" [ngClass]="'val-' + report.severity">
-                    {{ report.gForce | number: '1.2-2' }} G
-                  </span>
-                  <span class="entry-time-stamp">{{ report.timestamp | date: 'mediumTime' }}</span>
-                </div>
-                <div class="telemetry-location-row">
-                  <span class="location-label">GPS:</span>
-                  <span class="location-coords">{{ report.latitude | number: '1.6-6' }}, {{ report.longitude | number: '1.6-6' }}</span>
-                </div>
-              </div>
-
-              <!-- Right: Actions Flexbox -->
-              <div class="entry-actions-col">
-                <ion-checkbox
-                  [checked]="isReportSelected(report.id)"
-                  [disabled]="!canInteractWithReports"
-                  (ionChange)="toggleShareSelection(report.id, $event.detail.checked)"
-                  [attr.aria-label]="'Select report from ' + (report.timestamp | date: 'medium') + ' for sharing'"
-                ></ion-checkbox>
-                <ion-button
-                  size="small"
-                  fill="outline"
-                  class="grievance-share-btn"
-                  [ngClass]="'share-' + report.severity"
-                  (click)="shareGrievance($event, report)"
-                  [disabled]="!canInteractWithReports"
-                >
-                  <ion-icon slot="start" name="share-social-outline"></ion-icon>
-                  Share
-                </ion-button>
-
-                <ion-button
-                  size="small"
-                  fill="clear"
-                  class="item-icon-action-btn btn-confirm"
-                  (click)="confirmReport($event, report.id)"
-                  [disabled]="!canInteractWithReports || report.status === 'confirmed' || report.status === 'submitted'"
-                  title="Confirm Detection"
-                >
-                  <ion-icon slot="icon-only" name="checkmark-circle-outline"></ion-icon>
-                </ion-button>
-
-                <ion-button
-                  size="small"
-                  fill="clear"
-                  class="item-icon-action-btn btn-dismiss"
-                  (click)="dismissReport($event, report.id)"
-                  [disabled]="!canInteractWithReports"
-                  title="Dismiss Detection"
-                >
-                  <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
-                </ion-button>
-              </div>
-            </div>
-          </div>
+        <div class="export-actions" *ngIf="rawReports.length">
+          <ion-button fill="clear" size="small" (click)="exportRecords('csv')" [disabled]="!canInteractWithReports">CSV</ion-button>
+          <ion-button fill="clear" size="small" (click)="exportRecords('json')" [disabled]="!canInteractWithReports">JSON</ion-button>
         </div>
-
       </div>
 
-    </div>
-
-    <!-- BOTTOM ACTION AREA: Clear current session and report current detections -->
-    <div class="bottom-action-panel">
-      <div class="export-actions" *ngIf="rawReports.length > 0">
-        <ion-button fill="clear" (click)="exportRecords('csv')" [disabled]="!canInteractWithReports"><ion-icon slot="start" name="download-outline"></ion-icon>CSV</ion-button>
-        <ion-button fill="clear" (click)="exportRecords('json')" [disabled]="!canInteractWithReports"><ion-icon slot="start" name="code-slash-outline"></ion-icon>JSON</ion-button>
+      <div class="empty-state" *ngIf="!recentReports.length">
+        <div class="empty-icon"><ion-icon name="pulse-outline"></ion-icon></div>
+        <h3>No road impacts yet</h3>
+        <p>Keep sensing on during your ride. A detection will appear here with its time and location.</p>
       </div>
-      <ion-button
-        *ngIf="rawReports.length > 0"
-        fill="clear"
-        class="bottom-reset-btn"
-        (click)="clearAllData()"
-        [disabled]="!canInteractWithReports"
-      >
-        <ion-icon slot="start" name="trash-outline"></ion-icon>
-        Clear Data
+
+      <article class="detection-card" *ngFor="let report of recentReports">
+        <div class="detection-card-top">
+          <div class="severity-icon" [ngClass]="'severity-' + report.severity">
+            <ion-icon name="warning-outline"></ion-icon>
+          </div>
+          <div class="detection-copy">
+            <strong>{{ report.severity | titlecase }} road impact</strong>
+            <span>{{ report.timestamp | date: 'MMM d · h:mm a' }} · {{ report.latitude | number: '1.3-3' }}, {{ report.longitude | number: '1.3-3' }}</span>
+          </div>
+          <div class="detection-force"><strong>{{ report.gForce | number: '1.1-1' }}</strong><small>G</small></div>
+        </div>
+        <div class="detection-card-footer">
+          <span class="report-status">{{ report.status | titlecase }}</span>
+          <ion-checkbox
+            [checked]="isReportSelected(report.id)"
+            [disabled]="!canInteractWithReports"
+            (ionChange)="toggleShareSelection(report.id, $event.detail.checked)"
+            [attr.aria-label]="'Select detection from ' + (report.timestamp | date: 'short') + ' for sharing'"
+          ></ion-checkbox>
+          <ion-button fill="clear" size="small" (click)="shareGrievance($event, report)" [disabled]="!canInteractWithReports">
+            <ion-icon slot="start" name="share-social-outline"></ion-icon>Share card
+          </ion-button>
+          <ion-button fill="clear" size="small" (click)="confirmReport($event, report.id)" [disabled]="!canInteractWithReports || report.status === 'confirmed' || report.status === 'submitted'" aria-label="Confirm detection">
+            <ion-icon slot="icon-only" name="checkmark-circle-outline"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" size="small" color="medium" (click)="dismissReport($event, report.id)" [disabled]="!canInteractWithReports" aria-label="Dismiss detection">
+            <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </article>
+    </section>
+
+    <footer class="telemetry-actions" *ngIf="rawReports.length">
+      <ion-button fill="clear" color="danger" (click)="clearAllData()" [disabled]="!canInteractWithReports">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>Clear ride
       </ion-button>
-
-      <ion-button
-        *ngIf="selectedReportIds.size > 0"
-        fill="solid"
-        class="bottom-report-all-btn"
-        (click)="shareSelectedReports()"
-        [disabled]="!canInteractWithReports"
-      >
+      <ion-button *ngIf="selectedReportIds.size" (click)="shareSelectedReports()" [disabled]="!canInteractWithReports">
         <ion-icon slot="start" name="share-social-outline"></ion-icon>
         Share selected ({{ selectedReportIds.size }})
       </ion-button>
-    </div>
-
-  </div>
-
+    </footer>
+  </main>
 </ion-content>
 
 <div class="motion-permission-prompt" *ngIf="needsMotionPermission">
@@ -326,13 +188,13 @@
   <ng-template>
     <ion-header class="ion-no-border">
       <ion-toolbar>
-        <ion-title>Share preview</ion-title>
+        <ion-title>Share road-alert card</ion-title>
         <ion-buttons slot="end"><ion-button (click)="closeSharePreview()">Close</ion-button></ion-buttons>
       </ion-toolbar>
     </ion-header>
     <ion-content class="share-card-content">
       <div class="share-card-details" *ngIf="isCreatingShareDraft" role="status">
-        Preparing a private draft. Nothing is shared until you choose an action below.
+        Preparing your card. Nothing is shared until you choose an action below.
         <ion-spinner></ion-spinner>
       </div>
       <div class="share-card-details" *ngIf="shareError" role="alert">
@@ -340,9 +202,8 @@
         <ion-button fill="outline" (click)="retryShareDraft()" [disabled]="!canInteractWithReports">Retry preview</ion-button>
       </div>
       <div class="share-card-details" *ngIf="shareDraft as draft">
-        <p class="share-privacy-note">This draft stays on your device until you choose a share or copy action. BumpAlert never submits it for you.</p>
+        <p class="share-privacy-note">This stays on your device until you choose to share. Check the location detail before continuing.</p>
         <p class="share-count">{{ draft.items.length }} {{ draft.items.length === 1 ? 'report' : 'reports' }} selected</p>
-
         <div class="share-draft-item" *ngFor="let item of draft.items">
           <img
             class="share-map-preview"
@@ -351,21 +212,14 @@
             [alt]="'Share image for ' + item.hazardType + ' at ' + (item.address || item.latitude + ', ' + item.longitude)"
           />
           <p class="image-source" *ngIf="includeShareImage && item.imageDataUrl">
-            {{ item.imageSource === 'street-view' ? 'Street View image' : 'Satellite image' }}
+            {{ item.imageSource === 'street-view' ? 'Street View image' : 'Map image' }}
           </p>
           <div class="share-report-summary">
             <span class="entry-tier-badge" [ngClass]="'badge-' + item.severity">{{ item.severity | uppercase }} · {{ item.hazardType }}</span>
             <p>{{ item.timestamp | date: 'medium' }} · {{ item.gForce | number: '1.2-2' }} G</p>
             <p>{{ item.address || 'Address unavailable' }}</p>
             <p class="coords">{{ item.latitude | number: '1.3-6' }}, {{ item.longitude | number: '1.3-6' }}</p>
-            <a
-              *ngIf="includeMapLinks"
-              [href]="item.mapsLink"
-              target="_blank"
-              rel="noopener noreferrer"
-              [attr.aria-disabled]="!canInteractWithReports || isSharing"
-              (click)="openMapsLink($event, item.mapsLink)"
-            >Preview Maps link</a>
+            <a *ngIf="includeMapLinks" [href]="item.mapsLink" target="_blank" rel="noopener noreferrer" [attr.aria-disabled]="!canInteractWithReports || isSharing" (click)="openMapsLink($event, item.mapsLink)">Preview map link</a>
           </div>
         </div>
 
@@ -373,27 +227,17 @@
 
         <div class="share-options">
           <ion-item lines="none">
-            <ion-checkbox
-              slot="start"
-              [checked]="includeShareImage"
-              [disabled]="!canInteractWithReports || isSharing"
-              (ionChange)="includeShareImage = $event.detail.checked"
-            ></ion-checkbox>
-            <ion-label>Include image</ion-label>
+            <ion-checkbox slot="start" [checked]="includeShareImage" [disabled]="!canInteractWithReports || isSharing" (ionChange)="includeShareImage = $event.detail.checked"></ion-checkbox>
+            <ion-label>Include image card</ion-label>
           </ion-item>
           <ion-item lines="none">
-            <ion-checkbox
-              slot="start"
-              [checked]="includeMapLinks"
-              [disabled]="!canInteractWithReports || isSharing"
-              (ionChange)="includeMapLinks = $event.detail.checked"
-            ></ion-checkbox>
+            <ion-checkbox slot="start" [checked]="includeMapLinks" [disabled]="!canInteractWithReports || isSharing" (ionChange)="includeMapLinks = $event.detail.checked"></ion-checkbox>
             <ion-label>Include Maps link</ion-label>
           </ion-item>
         </div>
 
         <div class="share-location-controls">
-          <span>Location precision</span>
+          <span>Location detail</span>
           <div>
             <ion-button size="small" [fill]="locationPrecision === 'exact' ? 'solid' : 'outline'" (click)="setLocationPrecision('exact')" [disabled]="!canInteractWithReports || isSharing">Exact</ion-button>
             <ion-button size="small" [fill]="locationPrecision === 'approximate' ? 'solid' : 'outline'" (click)="setLocationPrecision('approximate')" [disabled]="!canInteractWithReports || isSharing">Approximate area</ion-button>
@@ -401,41 +245,22 @@
         </div>
 
         <div class="share-language-controls" aria-label="Caption language">
-          <ion-button size="small" [fill]="shareLanguage === 'en' ? 'solid' : 'outline'" (click)="setShareLanguage('en')" [disabled]="!canInteractWithReports || isSharing">English template</ion-button>
-          <ion-button size="small" [fill]="shareLanguage === 'hi' ? 'solid' : 'outline'" (click)="setShareLanguage('hi')" [disabled]="!canInteractWithReports || isSharing">Hindi template</ion-button>
-          <ion-button size="small" fill="clear" (click)="resetShareCaption()" [disabled]="!canInteractWithReports || isSharing">Reset template</ion-button>
-          <ion-button size="small" fill="clear" (click)="clearShareCaption()" [disabled]="!canInteractWithReports || isSharing">Clear caption</ion-button>
+          <ion-button size="small" [fill]="shareLanguage === 'en' ? 'solid' : 'outline'" (click)="setShareLanguage('en')" [disabled]="!canInteractWithReports || isSharing">English</ion-button>
+          <ion-button size="small" [fill]="shareLanguage === 'hi' ? 'solid' : 'outline'" (click)="setShareLanguage('hi')" [disabled]="!canInteractWithReports || isSharing">Hindi</ion-button>
+          <ion-button size="small" fill="clear" (click)="resetShareCaption()" [disabled]="!canInteractWithReports || isSharing">Reset text</ion-button>
         </div>
-        <ion-textarea
-          class="share-caption-editor"
-          label="Editable caption"
-          labelPlacement="stacked"
-          [value]="shareCaption"
-          (ionInput)="shareCaption = $event.detail.value ?? ''"
-          [disabled]="!canInteractWithReports || isSharing"
-          autoGrow="true"
-        ></ion-textarea>
-        <p class="share-character-count" [class.over-limit]="xCharacterCount > 280" aria-live="polite">
-          X: {{ xCharacterCount }} / 280 weighted characters
-        </p>
+        <ion-textarea class="share-caption-editor" label="Caption" labelPlacement="stacked" [value]="shareCaption" (ionInput)="shareCaption = $event.detail.value ?? ''" [disabled]="!canInteractWithReports || isSharing" autoGrow="true"></ion-textarea>
+        <p class="share-character-count" [class.over-limit]="xCharacterCount > 280" aria-live="polite">X: {{ xCharacterCount }} / 280</p>
 
         <div class="authority-suggestions">
           <ion-button size="small" fill="outline" (click)="suggestAuthority()" [disabled]="isLoadingAuthorities || !canInteractWithReports || isSharing">
             <ion-spinner *ngIf="isLoadingAuthorities"></ion-spinner>
             <span *ngIf="!isLoadingAuthorities">Suggest authority</span>
           </ion-button>
-          <p class="authority-disclaimer">Optional suggestions are based only on verified entries. Review, edit, or remove them before sharing.</p>
+          <p class="authority-disclaimer">Review and edit any suggested contact before sharing.</p>
           <div class="authority-suggestion" *ngFor="let authority of authoritySuggestions">
-            <ion-chip>
-              <ion-label>{{ authority.name }} · verified {{ authority.lastVerified }}</ion-label>
-            </ion-chip>
-            <ion-button
-              size="small"
-              fill="clear"
-              (click)="removeAuthoritySuggestion(authority)"
-              [disabled]="!canInteractWithReports || isSharing"
-              [attr.aria-label]="'Remove ' + authority.name"
-            >Remove</ion-button>
+            <ion-chip><ion-label>{{ authority.name }} · verified {{ authority.lastVerified }}</ion-label></ion-chip>
+            <ion-button size="small" fill="clear" (click)="removeAuthoritySuggestion(authority)" [disabled]="!canInteractWithReports || isSharing" [attr.aria-label]="'Remove ' + authority.name">Remove</ion-button>
           </div>
           <p *ngIf="authorityMessage" role="status">{{ authorityMessage }}</p>
         </div>
@@ -443,20 +268,17 @@
         <div class="share-actions">
           <ion-button expand="block" (click)="continueShare()" [disabled]="isSharing || !canInteractWithReports || (includeShareImage && hasMissingShareImages)">
             <ion-spinner *ngIf="isSharing"></ion-spinner>
-            <span *ngIf="!isSharing">Share via...</span>
+            <span *ngIf="!isSharing">Choose an app to share</span>
           </ion-button>
           <div class="quick-share-buttons">
-            <ion-button size="small" fill="outline" (click)="openQuickShare('x')" [disabled]="!canInteractWithReports || isSharing || xCharacterCount > 280">X draft</ion-button>
+            <ion-button size="small" fill="outline" (click)="openQuickShare('x')" [disabled]="!canInteractWithReports || isSharing || xCharacterCount > 280">X</ion-button>
             <ion-button size="small" fill="outline" (click)="openQuickShare('whatsapp')" [disabled]="!canInteractWithReports || isSharing">WhatsApp</ion-button>
             <ion-button size="small" fill="outline" (click)="openQuickShare('telegram')" [disabled]="!canInteractWithReports || isSharing">Telegram</ion-button>
             <ion-button size="small" fill="outline" (click)="openFacebookDraft()" [disabled]="!canInteractWithReports || isSharing">Facebook</ion-button>
             <ion-button size="small" fill="clear" (click)="copyShareText()" [disabled]="!canInteractWithReports || isSharing">Copy text</ion-button>
-            <ion-button size="small" fill="clear" (click)="copyShareLinks()" [disabled]="!canInteractWithReports || isSharing || !includeMapLinks">Copy link</ion-button>
           </div>
-          <ion-button expand="block" fill="outline" (click)="markSelectedAsShared()" [disabled]="!canInteractWithReports || isSharing">
-            Mark as Shared
-          </ion-button>
-          <p class="share-manual-status">Only mark this status after you have shared the draft yourself. Selecting an app does not mean it was posted.</p>
+          <ion-button expand="block" fill="outline" (click)="markSelectedAsShared()" [disabled]="!canInteractWithReports || isSharing">Mark as shared</ion-button>
+          <p class="share-manual-status">Selecting an app opens a draft. Review and submit it yourself; BumpAlert never posts externally for you.</p>
         </div>
       </div>
     </ion-content>

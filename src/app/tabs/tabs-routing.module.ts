@@ -7,7 +7,10 @@ const routes: Routes = [
     path: 'tabs',
     component: TabsPage,
     children: [
-      // Telemetry is intentionally the primary, default app experience.
+      {
+        path: 'community',
+        loadChildren: () => import('../pages/community/community.module').then((m) => m.CommunityPageModule),
+      },
       {
         path: 'telemetry',
         loadChildren: () => import('../pages/review/review.module').then((m) => m.ReviewPageModule),
@@ -18,7 +21,6 @@ const routes: Routes = [
         redirectTo: '/tabs/telemetry',
         pathMatch: 'full',
       },
-      // Tab 3: Settings
       {
         path: 'settings',
         loadChildren: () => import('../pages/settings/settings.module').then((m) => m.SettingsPageModule),
@@ -26,7 +28,7 @@ const routes: Routes = [
       // Backward-compatible aliases
       {
         path: 'dashboard',
-        redirectTo: '/tabs/telemetry',
+        redirectTo: '/tabs/community',
         pathMatch: 'full',
       },
       {
@@ -41,14 +43,14 @@ const routes: Routes = [
       },
       {
         path: '',
-        redirectTo: '/tabs/telemetry',
+        redirectTo: '/tabs/community',
         pathMatch: 'full',
       },
     ],
   },
   {
     path: '',
-    redirectTo: '/tabs/telemetry',
+    redirectTo: '/tabs/community',
     pathMatch: 'full',
   },
 ];

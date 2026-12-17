@@ -113,6 +113,10 @@ export class SensorDetectionService implements OnDestroy {
     return this.vehicleModeSubject.value;
   }
 
+  get isListening(): boolean {
+    return this.listening;
+  }
+
   get locationServicesState(): LocationServicesState {
     return this.locationServicesStateSubject.value;
   }

@@ -3,6 +3,10 @@ import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
 const routes: Routes = [
   {
+    path: 'auth',
+    loadChildren: () => import('./pages/auth/auth.module').then((m) => m.AuthPageModule),
+  },
+  {
     path: 'map',
     loadChildren: () => import('./pages/map/map.module').then(m => m.MapPageModule)
   },

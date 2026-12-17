@@ -1,0 +1,129 @@
+.auth-page {
+  --background: var(--ion-background-color);
+}
+
+.auth-layout {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 28px;
+  padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ion-text-color);
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--app-surface-2);
+  color: var(--ion-color-primary);
+}
+
+.auth-card {
+  width: min(100%, 410px);
+  padding: 26px;
+  border: 1px solid var(--app-border-color);
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface-1);
+}
+
+.auth-intro {
+  margin-bottom: 22px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.7rem;
+    letter-spacing: -0.045em;
+  }
+
+  p:last-child {
+    margin: 0;
+    color: var(--ion-color-step-400);
+    font-size: 0.9rem;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--ion-color-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.auth-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: var(--app-surface-2);
+
+  button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ion-color-step-400);
+    font: inherit;
+    font-size: 0.83rem;
+    font-weight: 650;
+  }
+
+  button.active {
+    background: var(--app-surface-1);
+    color: var(--ion-text-color);
+    box-shadow: 0 1px 3px rgba(30, 40, 35, 0.12);
+  }
+}
+
+.auth-field {
+  --background: var(--app-surface-2);
+  --color: var(--ion-text-color);
+  --border-radius: 11px;
+  margin-bottom: 10px;
+}
+
+.auth-privacy {
+  margin: 15px 0;
+  color: var(--ion-color-step-400);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.auth-error {
+  margin: 12px 0 0;
+  color: var(--ion-color-danger);
+  font-size: 0.82rem;
+}
+
+.back-link {
+  display: block;
+  margin: 16px auto 0;
+  border: 0;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 430px) {
+  .auth-card {
+    padding: 22px 18px;
+  }
+}

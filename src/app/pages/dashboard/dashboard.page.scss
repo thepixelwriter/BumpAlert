@@ -9,7 +9,7 @@
   width: 100%;
   height: 100%;
   min-height: 100%;
-  background: linear-gradient(180deg, #0f1b2d 0%, #121d2d 100%);
+  background: var(--ion-background-color);
 }
 
 .app-topbar {
@@ -23,7 +23,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: max(18px, calc(var(--ion-safe-area-top, 0px) + 18px)) 18px 14px;
-  background: linear-gradient(180deg, rgba(13, 22, 34, 0.96) 0%, rgba(13, 22, 34, 0.72) 100%);
+  background: var(--app-surface-1);
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
 }
 
@@ -111,8 +111,8 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: linear-gradient(180deg, #ffb067 0%, #ff8a3d 100%);
-  color: #fff;
+  background: var(--alert-moderate-bg);
+  color: var(--alert-moderate-text);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
@@ -157,7 +157,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: linear-gradient(135deg, #0f172a, #111827);
+  background: var(--app-surface-2);
 }
 
 .map-error {

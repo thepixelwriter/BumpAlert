@@ -1,48 +1,17 @@
-/* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
-
-/* Optional CSS utils */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
-
 @import "@ionic/angular/css/palettes/dark.class.css";
 
-/* Ionic's dark palette is opt-in; these tokens keep the app readable in both modes. */
-body.day-mode {
-  --ion-background-color: #f4f7f8;
-  --ion-background-color-rgb: 244, 247, 248;
-  --ion-text-color: #24323a;
-  --ion-text-color-rgb: 36, 50, 58;
-  --ion-color-step-50: #f8fafb;
-  --ion-color-step-100: #eef3f5;
-  --ion-color-step-150: #e7eef0;
-  --ion-color-step-200: #dce7ea;
-  --ion-color-step-300: #c5d4d9;
-  --ion-color-step-400: #60727b;
-  --ion-color-step-500: #71858e;
-  --ion-color-step-600: #84979f;
-  --ion-color-step-700: #9aabb1;
-  --ion-color-step-800: #d3dfe2;
-  --ion-color-step-900: #edf2f3;
-  --ion-toolbar-background: #f4f7f8;
-  --ion-toolbar-color: #24323a;
-  --app-glass-bg: rgba(244, 247, 248, 0.88);
-  --app-surface-1: #ffffff;
-  --app-surface-2: #eef3f5;
-  --app-surface-hover: #e7eef0;
-}
-
-/* Universal Typography & Anti-Aliasing */
-html, body {
+html,
+body {
   font-family: var(--ion-font-family);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -55,13 +24,21 @@ html, body {
   box-sizing: border-box;
 }
 
-/* Explicit, comfortable line-heights across all text elements */
-h1, h2, h3, h4, h5, h6, p, span, ion-label, ion-card-title, ion-card-subtitle {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+ion-label,
+ion-card-title,
+ion-card-subtitle {
   line-height: 1.45;
   letter-spacing: -0.01em;
 }
 
-/* Global Subtle Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -72,20 +49,15 @@ h1, h2, h3, h4, h5, h6, p, span, ion-label, ion-card-title, ion-card-subtitle {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(var(--ion-text-color-rgb), 0.12);
   border-radius: 4px;
+  background: rgba(var(--ion-text-color-rgb), 0.14);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--ion-text-color-rgb), 0.2);
-}
-
-/* Standardized Component Shape & Border Overrides */
 ion-card {
-  border-radius: var(--app-card-radius);
   border: var(--app-border-subtle);
+  border-radius: var(--app-card-radius);
   background: var(--app-surface-1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 10px rgba(32, 40, 35, 0.06);
   margin: 0;
 }
 
@@ -98,73 +70,200 @@ ion-badge {
 ion-button {
   --border-radius: var(--app-element-radius);
   text-transform: none;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 650;
+  letter-spacing: 0;
 }
 
 ion-toolbar {
   --border-width: 0 0 1px 0;
-  --border-color: rgba(var(--ion-text-color-rgb), 0.06);
-}
-
-body.day-mode ion-toolbar,
-body.day-mode ion-tab-bar {
-  --background: rgba(244, 247, 248, 0.94);
-}
-
-body.day-mode .map-control-button {
-  --background: #ffffff;
-  --color: #24323a;
+  --border-color: var(--app-border-color);
 }
 
 ion-modal.share-modal {
-  .share-card-content { --background: #0e131b; }
-  .share-map-preview { width: 100%; height: 240px; object-fit: cover; background: #17202c; }
-  .share-card-details { padding: 22px; color: #e2e8f0; }
-  .share-card-details h2 { margin: 14px 0 6px; }
-  .share-card-details p { color: #94a3b8; }
-  .share-card-details .coords { font-family: ui-monospace, monospace; }
-  .share-draft-item { margin: 0 0 18px; overflow: hidden; border: 1px solid rgba(148, 163, 184, .24); border-radius: 12px; background: #111a24; }
-  .share-draft-item .share-map-preview { display: block; height: auto; max-height: 360px; aspect-ratio: 4 / 3; }
-  .share-report-summary { display: grid; gap: 5px; padding: 14px; }
-  .share-report-summary p { margin: 0; overflow-wrap: anywhere; }
-  .share-report-summary a { color: #7dd3fc; }
-  .image-source, .share-count { margin: 5px 0 12px; color: #94a3b8; font-size: .72rem; }
-  .share-privacy-note, .share-warning { padding: 12px; border-radius: 10px; }
-  .share-privacy-note { border: 1px solid rgba(52, 211, 153, .35); background: rgba(16, 81, 62, .2); color: #d1fae5 !important; }
-  .share-warning { border-left: 3px solid #fbbf24; background: rgba(120, 72, 11, .18); color: #fff1bf !important; }
-  .share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-  .share-options ion-item { --background: #111a24; --color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .2); border-radius: 9px; }
-  .share-options ion-checkbox { --size: 22px; }
-  .share-location-controls { display: grid; gap: 6px; margin: 16px 0; color: #dce9e8; font-weight: 600; }
-  .share-location-controls > div, .share-language-controls, .quick-share-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
-  .share-caption-editor { margin-top: 10px; --background: #111a24; --color: #f1f5f9; border: 1px solid rgba(148, 163, 184, .3); border-radius: 10px; }
-  .share-character-count { text-align: right; color: #a8b9c4; font-size: .75rem; }
-  .share-character-count.over-limit { color: #fca5a5; font-weight: 700; }
-  .authority-suggestions { margin: 16px 0; padding: 12px; border: 1px solid rgba(148, 163, 184, .2); border-radius: 10px; }
-  .authority-disclaimer, .share-manual-status { color: #a8b9c4; font-size: .72rem; }
-  .authority-suggestions ion-chip { max-width: 100%; height: auto; }
-  .authority-suggestions ion-chip ion-label { white-space: normal; }
-  .authority-suggestion { display: flex; align-items: center; gap: 6px; }
-  .share-actions { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-  .share-actions ion-button, .share-language-controls ion-button, .share-location-controls ion-button, .quick-share-buttons ion-button { min-height: 44px; }
-}
+  .share-card-content {
+    --background: var(--ion-background-color);
+  }
 
-body.day-mode ion-modal.share-modal .share-card-content { --background: #f4f7f8; }
-body.day-mode ion-modal.share-modal .share-card-details,
-body.day-mode ion-modal.share-modal .share-report-summary,
-body.day-mode ion-modal.share-modal .share-location-controls { color: #24323a; }
-body.day-mode ion-modal.share-modal .share-draft-item,
-body.day-mode ion-modal.share-modal .share-options ion-item,
-body.day-mode ion-modal.share-modal .share-caption-editor { --background: #fff; --color: #24323a; background: #fff; }
-body.day-mode ion-modal.share-modal .share-draft-item { background: #fff; }
+  .share-map-preview {
+    display: block;
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    background: var(--app-surface-2);
+  }
+
+  .share-card-details {
+    padding: 20px;
+    color: var(--ion-text-color);
+  }
+
+  .share-card-details h2 {
+    margin: 14px 0 6px;
+  }
+
+  .share-card-details p,
+  .image-source,
+  .share-count {
+    color: var(--ion-color-step-400);
+  }
+
+  .share-draft-item {
+    margin: 0 0 16px;
+    overflow: hidden;
+    border: var(--app-border-subtle);
+    border-radius: var(--app-element-radius);
+    background: var(--app-surface-1);
+  }
+
+  .share-draft-item .share-map-preview {
+    height: auto;
+    max-height: 360px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .share-report-summary {
+    display: grid;
+    gap: 5px;
+    padding: 14px;
+  }
+
+  .share-report-summary p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .share-report-summary a {
+    color: var(--ion-color-primary);
+  }
+
+  .image-source,
+  .share-count {
+    margin: 5px 0 12px;
+    font-size: 0.72rem;
+  }
+
+  .share-privacy-note,
+  .share-warning {
+    padding: 12px;
+    border-radius: var(--app-element-radius);
+  }
+
+  .share-privacy-note {
+    border: 1px solid var(--alert-moderate-border);
+    background: var(--app-surface-2);
+  }
+
+  .share-warning {
+    border-left: 3px solid var(--ion-color-warning);
+    background: var(--alert-moderate-bg);
+    color: var(--ion-text-color) !important;
+  }
+
+  .share-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .share-options ion-item {
+    --background: var(--app-surface-1);
+    --color: var(--ion-text-color);
+    border: var(--app-border-subtle);
+    border-radius: var(--app-element-radius);
+  }
+
+  .share-options ion-checkbox {
+    --size: 22px;
+  }
+
+  .share-location-controls {
+    display: grid;
+    gap: 6px;
+    margin: 16px 0;
+    color: var(--ion-text-color);
+    font-weight: 600;
+  }
+
+  .share-location-controls > div,
+  .share-language-controls,
+  .quick-share-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .share-caption-editor {
+    margin-top: 10px;
+    --background: var(--app-surface-1);
+    --color: var(--ion-text-color);
+    border: var(--app-border-subtle);
+    border-radius: var(--app-element-radius);
+  }
+
+  .share-character-count {
+    color: var(--ion-color-step-400);
+    text-align: right;
+    font-size: 0.75rem;
+  }
+
+  .share-character-count.over-limit {
+    color: var(--ion-color-danger);
+    font-weight: 700;
+  }
+
+  .authority-suggestions {
+    margin: 16px 0;
+    padding: 12px;
+    border: var(--app-border-subtle);
+    border-radius: var(--app-element-radius);
+  }
+
+  .authority-disclaimer,
+  .share-manual-status {
+    color: var(--ion-color-step-400);
+    font-size: 0.72rem;
+  }
+
+  .authority-suggestions ion-chip {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .authority-suggestions ion-chip ion-label {
+    white-space: normal;
+  }
+
+  .authority-suggestion {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .share-actions {
+    display: grid;
+    gap: 8px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .share-actions ion-button,
+  .share-language-controls ion-button,
+  .share-location-controls ion-button,
+  .quick-share-buttons ion-button {
+    min-height: 44px;
+  }
+}
 
 @media (max-width: 430px) {
-  ion-modal.share-modal .share-options { grid-template-columns: 1fr; }
-  ion-modal.share-modal .share-card-details { padding: 16px; }
+  ion-modal.share-modal .share-options {
+    grid-template-columns: 1fr;
+  }
+
+  ion-modal.share-modal .share-card-details {
+    padding: 16px;
+  }
 }
 
-/* Keyboard and assistive-technology users need the same clear affordances as touch users. */
 button:focus-visible,
 ion-button:focus-visible,
 ion-toggle:focus-visible,
@@ -174,7 +273,9 @@ ion-item[button]:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

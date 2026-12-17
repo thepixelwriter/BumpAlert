@@ -57,6 +57,7 @@ export class ReviewPage implements OnInit, OnDestroy {
   motionPermission: PermissionState = 'unknown';
   locationPermission: PermissionState = 'unknown';
   locationServicesState: LocationServicesState = 'unknown';
+  isSensingActive = false;
   isSharing = false;
   isCreatingShareDraft = false;
   sharePreviewOpen = false;
@@ -161,7 +162,10 @@ export class ReviewPage implements OnInit, OnDestroy {
     this.locationServicesSub = this.sensorDetection.locationServicesState$.subscribe((state) => {
       this.locationServicesState = state;
     });
-    await this.sensorDetection.startListening();
+    if (!this.sensorDetection.needsMotionPermissionPrompt()) {
+      await this.sensorDetection.startListening();
+      this.isSensingActive = true;
+    }
     await this.sensorDetection.startLocationWatch();
     void this.sensorDetection.refreshLocationPermissionState();
   }
@@ -192,6 +196,10 @@ export class ReviewPage implements OnInit, OnDestroy {
       location.observedAt !== undefined &&
       this.safetyNow - location.observedAt <= 10000 &&
       location.speed * 3.6 <= 5;
+  }
+
+  get recentReports(): PotholeReport[] {
+    return [...this.rawReports].sort((left, right) => right.timestamp - left.timestamp).slice(0, 20);
   }
 
   get shareText(): string {
@@ -323,7 +331,21 @@ export class ReviewPage implements OnInit, OnDestroy {
   async enableMotionSensing(): Promise<void> {
     if (await this.sensorDetection.requestMotionPermission()) {
       await this.sensorDetection.startListening();
+      this.isSensingActive = true;
     }
+  }
+
+  async toggleSensing(): Promise<void> {
+    if (this.isSensingActive) {
+      await this.sensorDetection.stopListening();
+      this.isSensingActive = false;
+      return;
+    }
+    if (this.sensorDetection.needsMotionPermissionPrompt() && !(await this.sensorDetection.requestMotionPermission())) {
+      return;
+    }
+    await this.sensorDetection.startListening();
+    this.isSensingActive = true;
   }
 
   // Pull down the screen to reload / refresh

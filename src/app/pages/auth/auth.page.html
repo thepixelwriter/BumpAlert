@@ -1,0 +1,69 @@
+<ion-content class="auth-page">
+  <main class="auth-layout">
+    <a class="brand-lockup" routerLink="/tabs/community" aria-label="BumpAlert home">
+      <span class="brand-mark"><ion-icon name="warning-outline"></ion-icon></span>
+      <span>BumpAlert</span>
+    </a>
+
+    <section class="auth-card">
+      <div class="auth-intro">
+        <p class="eyebrow">ROAD COMMUNITY</p>
+        <h1>{{ mode === 'login' ? 'Welcome back' : 'Join the community' }}</h1>
+        <p>Share road alerts with people travelling nearby.</p>
+      </div>
+
+      <div class="auth-mode" role="tablist" aria-label="Account action">
+        <button type="button" role="tab" [attr.aria-selected]="mode === 'login'" [class.active]="mode === 'login'" (click)="setMode('login')">Sign in</button>
+        <button type="button" role="tab" [attr.aria-selected]="mode === 'register'" [class.active]="mode === 'register'" (click)="setMode('register')">Create account</button>
+      </div>
+
+      <form (ngSubmit)="submit()" #authForm="ngForm">
+        <ion-item class="auth-field" lines="none" *ngIf="mode === 'register'">
+          <ion-input
+            name="name"
+            label="Display name"
+            labelPlacement="stacked"
+            autocomplete="name"
+            minlength="2"
+            maxlength="100"
+            [(ngModel)]="name"
+            required
+          ></ion-input>
+        </ion-item>
+        <ion-item class="auth-field" lines="none">
+          <ion-input
+            name="email"
+            label="Email"
+            labelPlacement="stacked"
+            type="email"
+            autocomplete="email"
+            [(ngModel)]="email"
+            required
+          ></ion-input>
+        </ion-item>
+        <ion-item class="auth-field" lines="none">
+          <ion-input
+            name="password"
+            label="Password"
+            labelPlacement="stacked"
+            type="password"
+            [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'"
+            minlength="8"
+            [(ngModel)]="password"
+            required
+          ></ion-input>
+        </ion-item>
+
+        <p class="auth-error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</p>
+        <p class="auth-privacy">Your display name will appear on community posts. Your precise location is rounded before anything is published.</p>
+
+        <ion-button expand="block" type="submit" [disabled]="isSubmitting || !authForm.valid">
+          <ion-spinner *ngIf="isSubmitting" name="crescent"></ion-spinner>
+          <span *ngIf="!isSubmitting">{{ mode === 'login' ? 'Sign in' : 'Create account' }}</span>
+        </ion-button>
+      </form>
+
+      <button class="back-link" type="button" routerLink="/tabs/community">Back to the road feed</button>
+    </section>
+  </main>
+</ion-content>

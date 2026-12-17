@@ -1,263 +1,140 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar class="glass-toolbar">
-    <div class="brand-stack">
-      <div class="brand-lockup" aria-label="BumpAlert app title">
-        <span class="brand-bump">Bump</span><span class="brand-alert">Alert</span>
-      </div>
-      <div class="app-header-title">Settings &amp; Preferences</div>
+  <ion-toolbar class="settings-toolbar">
+    <div class="brand-lockup" aria-label="BumpAlert">
+      <span class="brand-mark"><ion-icon name="warning-outline"></ion-icon></span>
+      <span>BumpAlert</span>
     </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="settings-canvas-content">
+<ion-content [fullscreen]="true" class="settings-content">
+  <main class="settings-layout">
+    <header class="settings-heading">
+      <p class="eyebrow">YOUR SPACE</p>
+      <h1>Settings</h1>
+      <p>Make BumpAlert feel right for every ride.</p>
+    </header>
 
-  <div class="settings-wrapper">
-
-    <!-- Section 1: Severity Color Guide (Moved here from header) -->
-    <div class="settings-section">
-      <div class="section-label">ROAD HAZARD SEVERITY GUIDE</div>
-      <div class="settings-card">
-        <div class="guide-item">
-          <div class="guide-dot-col">
-            <span class="guide-color-dot dot-alarming"></span>
-          </div>
-          <div class="guide-text-col">
-            <div class="guide-tier-header">
-              <span class="guide-title text-alarming">Alarming Impact</span>
-              <span class="guide-badge badge-alarming">CRITICAL</span>
-            </div>
-            <p class="guide-desc">Major deep pothole impact (> 4.0 G). High risk of wheel, suspension or balance disruption.</p>
-          </div>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="guide-item">
-          <div class="guide-dot-col">
-            <span class="guide-color-dot dot-severe"></span>
-          </div>
-          <div class="guide-text-col">
-            <div class="guide-tier-header">
-              <span class="guide-title text-severe">Severe Pothole</span>
-              <span class="guide-badge badge-severe">HAZARD</span>
-            </div>
-            <p class="guide-desc">Hard road impact (2.2 G – 4.0 G). Noticeable vehicle jolt and potential hazard.</p>
-          </div>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="guide-item">
-          <div class="guide-dot-col">
-            <span class="guide-color-dot dot-moderate"></span>
-          </div>
-          <div class="guide-text-col">
-            <div class="guide-tier-header">
-              <span class="guide-title text-moderate">Moderate Bump</span>
-              <span class="guide-badge badge-moderate">VIBRATION</span>
-            </div>
-            <p class="guide-desc">Moderate road vibration (1.8 G – 2.2 G). Uneven pavement or minor bump.</p>
-          </div>
-        </div>
+    <section class="account-card" *ngIf="currentUser; else signInCard">
+      <div class="account-avatar">{{ currentUser.name.slice(0, 1).toUpperCase() }}</div>
+      <div class="account-copy">
+        <strong>{{ currentUser.name }}</strong>
+        <span>{{ currentUser.email }}</span>
       </div>
-    </div>
+      <ion-button fill="clear" size="small" (click)="onAccountAction()">Sign out</ion-button>
+    </section>
+    <ng-template #signInCard>
+      <section class="account-card">
+        <div class="account-avatar"><ion-icon name="person-outline"></ion-icon></div>
+        <div class="account-copy">
+          <strong>Join the road community</strong>
+          <span>Sign in to share alerts with other road users.</span>
+        </div>
+        <ion-button fill="outline" size="small" (click)="onAccountAction()">Sign in</ion-button>
+      </section>
+    </ng-template>
 
-    <!-- Section 2: Appearance & Theme -->
-    <div class="settings-section">
-      <div class="section-label">APPEARANCE</div>
+    <section class="settings-section">
+      <div class="section-title"><ion-icon name="color-palette-outline"></ion-icon><h2>Appearance</h2></div>
       <div class="settings-card">
         <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Display Theme</span>
-            <span class="row-subtitle">Choose a calm day or night palette</span>
+          <div class="setting-copy">
+            <strong>Theme</strong>
+            <span>Light is the default. Choose a softer night palette anytime.</span>
           </div>
-          <div class="theme-pill-selector">
-            <button
-              class="theme-pill-btn"
-              [class.active]="selectedTheme === 'day'"
-              (click)="onThemeChange('day')"
-            >
-              Day
+          <div class="theme-selector" role="group" aria-label="Color theme">
+            <button type="button" [class.active]="selectedTheme === 'day'" [attr.aria-pressed]="selectedTheme === 'day'" (click)="onThemeChange('day')">
+              <ion-icon name="sunny-outline"></ion-icon>Light
             </button>
-            <button
-              class="theme-pill-btn"
-              [class.active]="selectedTheme === 'night'"
-              (click)="onThemeChange('night')"
-            >
-              Night
+            <button type="button" [class.active]="selectedTheme === 'night'" [attr.aria-pressed]="selectedTheme === 'night'" (click)="onThemeChange('night')">
+              <ion-icon name="moon-outline"></ion-icon>Dark
             </button>
           </div>
         </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Map Dark Vector Style</span>
-            <span class="row-subtitle">Automotive night navigation layout</span>
-          </div>
-          <span class="setting-badge-active">Polestar Dark</span>
-        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Section 3: Telemetry & Sensing Controls -->
-    <div class="settings-section">
-      <div class="section-label">RIDE & SENSING</div>
+    <section class="settings-section">
+      <div class="section-title"><ion-icon name="pulse-outline"></ion-icon><h2>Ride sensing</h2></div>
       <div class="settings-card">
-
-        <!-- Live Sensor Monitor Row -->
         <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Vehicle mode</span>
-            <span class="row-subtitle">Tune road-feature detection for your mount</span>
+          <div class="setting-copy">
+            <strong>Vehicle mode</strong>
+            <span>Adjusts detection for your ride.</span>
           </div>
-          <ion-segment
-            [value]="vehicleMode"
-            (ionChange)="onVehicleModeChange($any($event.detail.value))"
-            class="vehicle-mode-segment"
-            aria-label="Vehicle mode"
-          >
-            <ion-segment-button value="bike">
-              <ion-label>Bike</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="car">
-              <ion-label>Car</ion-label>
-            </ion-segment-button>
+          <ion-segment [value]="vehicleMode" (ionChange)="onVehicleModeChange($any($event.detail.value))" aria-label="Vehicle mode">
+            <ion-segment-button value="bike"><ion-label>Bike</ion-label></ion-segment-button>
+            <ion-segment-button value="car"><ion-label>Car</ion-label></ion-segment-button>
           </ion-segment>
         </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Motion Sensor Stream</span>
-            <span class="row-subtitle">
-              {{ isSensingActive ? 'Real-time accelerometer active' : 'Sensor idle / paused' }}
-            </span>
+        <div class="settings-divider"></div>
+        <div class="sensor-summary">
+          <div class="sensor-summary-title">
+            <span class="sensor-state-dot" [class.sensor-state-active]="isSensingActive"></span>
+            <strong>{{ isSensingActive ? 'Impact detection on' : 'Impact detection paused' }}</strong>
           </div>
-          <div class="sensor-readout-badge" [ngClass]="isSensingActive ? 'badge-active' : 'badge-idle'">
-            <span class="readout-g">{{ liveGForce | number: '1.2-2' }} G</span>
-            <span class="readout-axes">X:{{ liveAxes.x }} Y:{{ liveAxes.y }} Z:{{ liveAxes.z }}</span>
+          <div class="sensor-values">
+            <span><small>Impact</small><strong>{{ liveGForce | number: '1.2-2' }} G</strong></span>
+            <span><small>Accel X</small><strong>{{ liveAxes.x | number: '1.1-1' }}</strong></span>
+            <span><small>Accel Y</small><strong>{{ liveAxes.y | number: '1.1-1' }}</strong></span>
+            <span><small>Accel Z</small><strong>{{ liveAxes.z | number: '1.1-1' }}</strong></span>
           </div>
+          <ion-button size="small" [fill]="isSensingActive ? 'outline' : 'solid'" (click)="toggleSensing()">
+            {{ isSensingActive ? 'Pause sensing' : 'Resume sensing' }}
+          </ion-button>
         </div>
-
-        <div class="guide-divider"></div>
-
-        <!-- Motion Permission / Enable Action -->
+        <div class="settings-divider"></div>
         <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Accelerometer Permission</span>
-            <span class="row-subtitle">Status: {{ permissionState | uppercase }}</span>
+          <div class="setting-copy">
+            <strong>Motion permission</strong>
+            <span>Status: {{ permissionState | titlecase }}</span>
           </div>
-          <button
-            class="setting-action-btn"
-            (click)="requestMotionPermission()"
-          >
-            {{ permissionState === 'granted' ? 'Re-check' : 'Enable Sensing' }}
-          </button>
+          <ion-button fill="outline" size="small" (click)="requestMotionPermission()">Check access</ion-button>
         </div>
-
-        <div class="guide-divider"></div>
-
+        <div class="settings-divider"></div>
         <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Keep Screen Awake</span>
-            <span class="row-subtitle">Prevent display sleep during navigation</span>
+          <div class="setting-copy">
+            <strong>Keep screen awake</strong>
+            <span>Prevent screen sleep while monitoring a ride.</span>
           </div>
-          <ion-toggle
-            color="primary"
-            [(ngModel)]="keepScreenAwake"
-            (ionChange)="onWakeLockToggle()"
-          ></ion-toggle>
+          <ion-toggle color="primary" [(ngModel)]="keepScreenAwake" (ionChange)="onWakeLockToggle()"></ion-toggle>
         </div>
-
-        <div class="guide-divider"></div>
-
+        <div class="settings-divider"></div>
         <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Haptic Spike Alerts</span>
-            <span class="row-subtitle">Vibrate device on severe impact detection</span>
+          <div class="setting-copy">
+            <strong>Impact vibration</strong>
+            <span>Use haptics for detected road impacts.</span>
           </div>
-          <ion-toggle
-            color="primary"
-            [(ngModel)]="hapticFeedback"
-            (ionChange)="onHapticToggle()"
-          ></ion-toggle>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">Background Location Service</span>
-            <span class="row-subtitle">Android foreground service & iOS background mode</span>
-          </div>
-          <span class="setting-status-active">
-            <span class="active-dot"></span> Enabled
-          </span>
+          <ion-toggle color="primary" [(ngModel)]="hapticFeedback" (ionChange)="onHapticToggle()"></ion-toggle>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Section 4: Data Management & Export -->
-    <div class="settings-section">
-      <div class="section-label">DATA & BACKUP</div>
+    <section class="settings-section">
+      <div class="section-title"><ion-icon name="archive-outline"></ion-icon><h2>Data &amp; privacy</h2></div>
       <div class="settings-card">
-        <div class="setting-clickable-row" (click)="exportTelemetryJson()">
-          <div class="row-label-group">
-            <span class="row-title">Export Telemetry Data</span>
-            <span class="row-subtitle">Download raw road impact records as JSON</span>
-          </div>
-          <ion-icon name="download-outline" class="row-action-icon"></ion-icon>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-clickable-row" (click)="clearAllData()">
-          <div class="row-label-group">
-            <span class="row-title text-alarming">Clear All Recorded Telemetry</span>
-            <span class="row-subtitle">Wipe all stored impact events and start fresh</span>
-          </div>
-          <ion-icon name="trash-outline" class="row-action-icon text-alarming"></ion-icon>
-        </div>
+        <button class="settings-action" type="button" (click)="exportTelemetryJson()">
+          <span><strong>Export ride data</strong><small>Download your recorded detections as JSON.</small></span>
+          <ion-icon name="download-outline"></ion-icon>
+        </button>
+        <div class="settings-divider"></div>
+        <button class="settings-action" type="button" (click)="openPolicy('privacy')">
+          <span><strong>Privacy</strong><small>How location and road data are handled.</small></span>
+          <ion-icon name="chevron-forward-outline"></ion-icon>
+        </button>
+        <div class="settings-divider"></div>
+        <button class="settings-action" type="button" (click)="openPolicy('terms')">
+          <span><strong>Safety &amp; terms</strong><small>Use alerts as guidance, not a substitute for attention.</small></span>
+          <ion-icon name="chevron-forward-outline"></ion-icon>
+        </button>
+        <div class="settings-divider"></div>
+        <button class="settings-action settings-action-danger" type="button" (click)="clearAllData()">
+          <span><strong>Clear ride data</strong><small>Remove recorded events from this device.</small></span>
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
       </div>
-    </div>
+    </section>
 
-    <!-- Section 5: Policies & About -->
-    <div class="settings-section">
-      <div class="section-label">ABOUT & PRIVACY</div>
-      <div class="settings-card">
-        <div class="setting-clickable-row" (click)="openPolicy('privacy')">
-          <div class="row-label-group">
-            <span class="row-title">Privacy & Location Transparency</span>
-            <span class="row-subtitle">On-device telemetry processing</span>
-          </div>
-          <ion-icon name="chevron-forward" class="row-arrow-icon"></ion-icon>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-clickable-row" (click)="openPolicy('terms')">
-          <div class="row-label-group">
-            <span class="row-title">Civic Terms & Usage</span>
-            <span class="row-subtitle">Public road hazard crowdsourcing</span>
-          </div>
-          <ion-icon name="chevron-forward" class="row-arrow-icon"></ion-icon>
-        </div>
-
-        <div class="guide-divider"></div>
-
-        <div class="setting-row">
-          <div class="row-label-group">
-            <span class="row-title">BumpAlert Version</span>
-            <span class="row-subtitle">Build {{ buildNumber }}</span>
-          </div>
-          <span class="version-tag">v{{ appVersion }}</span>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
+    <footer class="settings-footer">BumpAlert v{{ appVersion }} <span>Build {{ buildNumber }}</span></footer>
+  </main>
 </ion-content>

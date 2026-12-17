@@ -11,7 +11,8 @@ import { PwaUpdateService } from './services/pwa-update.service';
 })
 export class AppComponent {
   constructor(private readonly pwaUpdate: PwaUpdateService) {
-    const theme = localStorage.getItem('bumpalert_theme') === 'day' ? 'day' : 'night';
+    const savedTheme = localStorage.getItem('bumpalert_theme');
+    const theme = savedTheme === 'night' ? 'night' : 'day';
     this.applyTheme(theme);
     this.pwaUpdate.init();
     this.disableNativeServiceWorker();
@@ -29,10 +30,10 @@ export class AppComponent {
     void StatusBar.setOverlaysWebView({ overlay: false }).catch((error) => {
       console.warn('BumpAlert: unable to configure native status bar layout', error);
     });
-    void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#071e28' : '#f4f7f8' }).catch((error) => {
+    void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#202522' : '#f3f5f2' }).catch((error) => {
       console.warn('BumpAlert: unable to configure native status bar color', error);
     });
-    void StatusBar.setStyle({ style: theme === 'night' ? Style.Dark : Style.Light }).catch((error) => {
+    void StatusBar.setStyle({ style: theme === 'night' ? Style.Light : Style.Dark }).catch((error) => {
       console.warn('BumpAlert: unable to configure native status bar icons', error);
     });
   }

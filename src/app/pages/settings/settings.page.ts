@@ -1,11 +1,13 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { ToastController, AlertController } from '@ionic/angular';
+import { Router } from '@angular/router';
 import { TelemetryService } from '../../services/telemetry.service';
 import { WakeLockService } from '../../services/wake-lock.service';
 import { SensorDetectionService, LiveAcceleration, PermissionState, VehicleMode } from '../../services/sensor-detection.service';
+import { AuthService, AuthUser } from '../../services/auth.service';
 
 @Component({
   selector: 'app-settings',
@@ -14,28 +16,16 @@ import { SensorDetectionService, LiveAcceleration, PermissionState, VehicleMode 
   standalone: false,
 })
 export class SettingsPage implements OnInit, OnDestroy {
-  // Appearance Preferences
-  selectedTheme = 'night'; // 'day' | 'night'
-  mapStyle = 'automotive'; // 'automotive' | 'satellite' | 'terrain'
-
-  // Sensing & Telemetry Settings
+  selectedTheme: 'day' | 'night' = 'day';
   hapticFeedback = true;
-  soundAlerts = true;
   keepScreenAwake = true;
-  detectionSensitivity = 'normal'; // 'sensitive' | 'normal' | 'relaxed'
   vehicleMode: VehicleMode = 'bike';
 
-  // Live Sensor Readouts
   liveGForce = 0;
   liveAxes: LiveAcceleration = { x: 0, y: 0, z: 0 };
   permissionState: PermissionState = 'unknown';
   isSensingActive = false;
-
-  // Civic Agency Integration
-  autoSubmitConfirmed = false;
-  selectedAgency = 'nhai_pwd';
-
-  // Device Info
+  currentUser: AuthUser | null = null;
   appVersion = '1.2.0';
   buildNumber = '2026.08.21';
 
@@ -50,12 +40,16 @@ export class SettingsPage implements OnInit, OnDestroy {
     private readonly sensorDetection: SensorDetectionService,
     private readonly toastCtrl: ToastController,
     private readonly alertCtrl: AlertController,
+    private readonly auth: AuthService,
+    private readonly router: Router,
   ) {}
 
   ngOnInit(): void {
     const savedTheme = localStorage.getItem('bumpalert_theme');
-    if (savedTheme) this.selectedTheme = savedTheme;
+    this.selectedTheme = savedTheme === 'night' ? 'night' : 'day';
     this.onThemeChange(this.selectedTheme);
+    this.currentUser = this.auth.currentUser;
+    this.isSensingActive = this.sensorDetection.isListening;
     this.vehicleModeSub = this.sensorDetection.vehicleMode$.subscribe((mode) => {
       this.vehicleMode = mode;
     });
@@ -68,7 +62,6 @@ export class SettingsPage implements OnInit, OnDestroy {
 
     this.gForceSub = this.sensorDetection.liveGForce$.subscribe((g) => {
       this.liveGForce = g;
-      this.isSensingActive = true;
     });
 
     this.accelSub = this.sensorDetection.liveAcceleration$.subscribe((axes) => {
@@ -88,16 +81,16 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.vehicleModeSub?.unsubscribe();
   }
 
-  onThemeChange(theme: string): void {
+  onThemeChange(theme: 'day' | 'night'): void {
     this.selectedTheme = theme;
     localStorage.setItem('bumpalert_theme', theme);
     document.body.classList.toggle('day-mode', theme === 'day');
     document.body.classList.toggle('dark', theme === 'night');
     if (Capacitor.isNativePlatform()) {
-      void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#071e28' : '#f4f7f8' }).catch((error) => {
+      void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#202522' : '#f3f5f2' }).catch((error) => {
         console.warn('BumpAlert: unable to update native status bar color', error);
       });
-      void StatusBar.setStyle({ style: theme === 'night' ? Style.Dark : Style.Light }).catch((error) => {
+      void StatusBar.setStyle({ style: theme === 'night' ? Style.Light : Style.Dark }).catch((error) => {
         console.warn('BumpAlert: unable to update native status bar icons', error);
       });
     }
@@ -125,17 +118,9 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (granted) {
       await this.sensorDetection.startListening();
       this.isSensingActive = true;
-      void this.toastCtrl.create({
-        message: 'Motion sensing enabled and active',
-        duration: 2000,
-        position: 'bottom',
-      }).then((t) => t.present());
+      await this.presentToast('Motion sensing enabled and active.');
     } else {
-      void this.toastCtrl.create({
-        message: 'Motion permission was not granted',
-        duration: 3000,
-        position: 'bottom',
-      }).then((t) => t.present());
+      await this.presentToast('Motion permission was not granted.');
     }
   }
 
@@ -143,46 +128,46 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (this.isSensingActive) {
       await this.sensorDetection.stopListening();
       this.isSensingActive = false;
-      void this.toastCtrl.create({
-        message: 'Motion sensing paused',
-        duration: 1500,
-        position: 'bottom',
-      }).then((t) => t.present());
-    } else {
-      await this.sensorDetection.startListening();
-      this.isSensingActive = true;
-      void this.toastCtrl.create({
-        message: 'Motion sensing active',
-        duration: 1500,
-        position: 'bottom',
-      }).then((t) => t.present());
+      await this.presentToast('Motion sensing paused.');
+      return;
     }
+
+    if (this.sensorDetection.needsMotionPermissionPrompt() && !(await this.sensorDetection.requestMotionPermission())) {
+      this.isSensingActive = false;
+      return;
+    }
+    await this.sensorDetection.startListening();
+    this.isSensingActive = true;
+    await this.presentToast('Motion sensing active.');
+  }
+
+  async onAccountAction(): Promise<void> {
+    if (this.currentUser) {
+      this.auth.signOut();
+      this.currentUser = null;
+      await this.presentToast('You are signed out.');
+      return;
+    }
+    await this.router.navigateByUrl('/auth');
   }
 
   async exportTelemetryJson(): Promise<void> {
-    this.telemetryService.rawReports$.subscribe((reports) => {
-      const payload = JSON.stringify(reports, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `bumpalert-telemetry-${Date.now()}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-    });
-
-    const toast = await this.toastCtrl.create({
-      message: 'Telemetry JSON log exported',
-      duration: 2000,
-      position: 'bottom',
-    });
-    await toast.present();
+    const reports = await firstValueFrom(this.telemetryService.rawReports$);
+    const payload = JSON.stringify(reports, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bumpalert-telemetry-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    await this.presentToast('Telemetry JSON log exported.');
   }
 
   async clearAllData(): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Clear All Telemetry',
-      message: 'Remove all recorded impact detections and start fresh with 0 reports?',
+      message: 'Remove impact detections saved on this device? Community posts already shared will remain visible.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -206,7 +191,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     const title = type === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
     const message =
       type === 'privacy'
-        ? 'BumpAlert processes accelerometer and GPS coordinates locally on your device for road anomaly detection. No continuous background location is sold or tracked outside active ride monitoring.'
+        ? 'BumpAlert detects road impacts on your device. Location is only shared when you choose to publish a community post; public posts show an approximate location and rounded event time alongside your display name. Posts already shared remain public until removed.'
         : 'BumpAlert is an open civic assistance tool. Telemetry reports help map road infrastructure quality for civic authorities (PWD, NHAI, MoRTH). Always ride safely and maintain focus on the road.';
 
     const alert = await this.alertCtrl.create({
@@ -215,5 +200,10 @@ export class SettingsPage implements OnInit, OnDestroy {
       buttons: ['Understood'],
     });
     await alert.present();
+  }
+
+  private async presentToast(message: string): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration: 2000, position: 'bottom' });
+    await toast.present();
   }
 }
