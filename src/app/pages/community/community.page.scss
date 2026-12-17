@@ -53,22 +53,14 @@
 }
 
 .feed-heading {
-  padding: 6px 2px 20px;
+  padding: 2px 2px 12px;
 
   h1 {
     margin: 0;
-    font-size: clamp(1.75rem, 7vw, 2.45rem);
+    font-size: clamp(1.35rem, 5vw, 1.65rem);
     font-weight: 750;
-    letter-spacing: -0.055em;
-    line-height: 1.08;
-  }
-
-  > p:last-child {
-    max-width: 340px;
-    margin: 10px 0 0;
-    color: var(--ion-color-step-400);
-    font-size: 0.91rem;
-    line-height: 1.5;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
   }
 }
 
@@ -85,27 +77,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 17px;
+  padding: 10px 13px;
   border: 1px solid var(--app-border-color);
   border-radius: var(--app-card-radius);
   background: var(--app-surface-1);
 }
 
 .ride-card-copy {
+  display: flex;
+  align-items: center;
   min-width: 0;
-
-  h2 {
-    margin: 9px 0 4px;
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 0;
-    color: var(--ion-color-step-400);
-    font-size: 0.76rem;
-    line-height: 1.45;
-  }
 }
 
 .live-status {
@@ -134,9 +115,9 @@
 }
 
 .ride-card-action {
-  display: grid;
-  justify-items: end;
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex: 0 0 auto;
 
   ion-button {
@@ -195,7 +176,7 @@
 
 .local-detections,
 .feed-section {
-  margin-top: 25px;
+  margin-top: 18px;
 }
 
 .section-heading {
@@ -289,6 +270,7 @@
   margin: 8px 2px 0;
   color: var(--ion-color-step-400);
   font-size: 0.71rem;
+  line-height: 1.45;
 }
 
 .refresh-button {
@@ -618,13 +600,33 @@
   }
 }
 
+.post-safety-message {
+  margin: 0;
+  color: var(--ion-color-step-400);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.safety-confirmation {
+  --background: transparent;
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  --min-height: 42px;
+  color: var(--ion-text-color);
+  font-size: 0.8rem;
+}
+
 @media (max-width: 360px) {
   .community-layout {
     width: min(100% - 24px, 620px);
   }
 
   .ride-card {
-    padding: 13px;
+    padding: 9px 11px;
+  }
+
+  .ride-card-action {
+    gap: 8px;
   }
 
   .alert-card-bottom span {

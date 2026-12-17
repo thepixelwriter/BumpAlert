@@ -232,6 +232,20 @@
   stroke-width: 1;
 }
 
+.graph-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+
+  strong {
+    color: var(--ion-text-color);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .graph-line {
   fill: none;
   stroke: var(--ion-color-primary);
@@ -239,6 +253,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+
+.graph-line-vibration {
+  stroke: var(--ion-color-success);
+}
+
+.graph-line-gyro {
+  stroke-dasharray: 6 4;
 }
 
 .graph-caption {
@@ -256,12 +278,11 @@
 
 .sensor-detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
 }
 
-.location-detail,
-.axes-detail {
+.location-detail {
   display: grid;
   align-content: start;
   gap: 7px;
@@ -314,39 +335,80 @@
   letter-spacing: 0;
 }
 
-.axis-grid {
+.sensor-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.sensor-card {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--app-border-color);
+  border-radius: 12px;
+  background: var(--app-surface-1);
+}
+
+.sensor-card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+
+  small {
+    color: var(--ion-color-step-400);
+    font-size: 0.68rem;
+  }
+}
+
+.sensor-axis-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
 
-  span {
+  > span {
     display: grid;
-    gap: 3px;
-    padding: 6px;
-    border-radius: 8px;
+    gap: 5px;
+    min-width: 0;
+    min-height: 57px;
+    align-content: center;
+    padding: 7px;
+    border-radius: 9px;
     background: var(--app-surface-2);
+  }
+
+  small {
     color: var(--ion-color-step-400);
-    font-size: 0.59rem;
+    font-size: 0.64rem;
   }
 
   strong {
     color: var(--ion-text-color);
-    font-size: 0.67rem;
+    overflow: hidden;
+    font-size: clamp(0.84rem, 3.8vw, 1.05rem);
     font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-.gyro-line {
-  color: var(--ion-color-step-400);
-  font-size: 0.61rem;
-  line-height: 1.4;
+.sensor-sparkline {
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid var(--app-border-color);
 
-  span {
+  svg {
     display: block;
-    margin-top: 2px;
-    color: var(--ion-text-color);
-    font-variant-numeric: tabular-nums;
+    width: 100%;
+    height: 45px;
   }
+}
+
+.sensor-unavailable {
+  margin: 10px 0 0;
+  color: var(--ion-color-step-400);
+  font-size: 0.7rem;
 }
 
 .metrics-grid {
@@ -648,6 +710,12 @@
 @media (max-width: 380px) {
   .telemetry-layout {
     width: min(100% - 24px, 680px);
+  }
+
+  @media (max-width: 560px) {
+    .sensor-card-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .live-panel {

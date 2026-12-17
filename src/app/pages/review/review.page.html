@@ -68,6 +68,18 @@
         <div class="graph-caption"><span>Recent impact history</span><span>0–5 G scale</span></div>
       </div>
 
+      <div class="graph-wrap vibration-graph-wrap" aria-label="Road vibration history">
+        <div class="graph-heading">
+          <span class="metric-label">ROAD VIBRATION</span>
+          <strong>{{ liveVibrationG | number: '1.2-2' }} G</strong>
+        </div>
+        <svg class="telemetry-graph" viewBox="0 0 640 120" preserveAspectRatio="none" role="img" aria-label="Vibration magnitude history">
+          <path class="graph-grid-line" d="M0 25H640 M0 60H640 M0 95H640"></path>
+          <polyline class="graph-line graph-line-vibration" [attr.points]="graphPoints(vibrationGraph, 5)"></polyline>
+        </svg>
+        <div class="graph-caption"><span>Motion above normal gravity</span><span>0–5 G scale</span></div>
+      </div>
+
       <div class="sensor-divider"></div>
       <div class="sensor-detail-grid">
         <div class="location-detail">
@@ -80,16 +92,38 @@
           </div>
           <ng-template #waitingForLocation><span class="coordinates">Waiting for a GPS fix</span></ng-template>
         </div>
-        <div class="axes-detail">
-          <span class="metric-label">ACCELERATION <small>m/s²</small></span>
-          <div class="axis-grid">
-            <span>X <strong>{{ acceleration.x | number: '1.1-1' }}</strong></span>
-            <span>Y <strong>{{ acceleration.y | number: '1.1-1' }}</strong></span>
-            <span>Z <strong>{{ acceleration.z | number: '1.1-1' }}</strong></span>
-          </div>
-          <div class="gyro-line" *ngIf="gyroscope as gyro">
-            Gyroscope <span>{{ gyro.alpha | number: '1.0-0' }}° / {{ gyro.beta | number: '1.0-0' }}° / {{ gyro.gamma | number: '1.0-0' }}°/s</span>
-          </div>
+        <div class="sensor-card-grid">
+          <section class="sensor-card" aria-label="Acceleration by axis">
+            <div class="sensor-card-heading">
+              <span class="metric-label">ACCELERATION</span>
+              <small>m/s²</small>
+            </div>
+            <div class="sensor-axis-grid">
+              <span><small>X</small><strong>{{ acceleration.x | number: '1.1-1' }}</strong></span>
+              <span><small>Y</small><strong>{{ acceleration.y | number: '1.1-1' }}</strong></span>
+              <span><small>Z</small><strong>{{ acceleration.z | number: '1.1-1' }}</strong></span>
+            </div>
+          </section>
+
+          <section class="sensor-card" aria-label="Gyroscope angular velocity">
+            <div class="sensor-card-heading">
+              <span class="metric-label">GYROSCOPE</span>
+              <small>°/s</small>
+            </div>
+            <div class="sensor-axis-grid">
+              <span><small>X · β</small><strong>{{ gyroscope ? (gyroscope.beta | number: '1.1-1') : '--' }}</strong></span>
+              <span><small>Y · γ</small><strong>{{ gyroscope ? (gyroscope.gamma | number: '1.1-1') : '--' }}</strong></span>
+              <span><small>Z · α</small><strong>{{ gyroscope ? (gyroscope.alpha | number: '1.1-1') : '--' }}</strong></span>
+            </div>
+            <div class="sensor-sparkline" *ngIf="gyroscope; else gyroWaiting">
+              <svg viewBox="0 0 640 120" preserveAspectRatio="none" role="img" aria-label="Gyroscope rotation rate history">
+                <path class="graph-grid-line" d="M0 25H640 M0 60H640 M0 95H640"></path>
+                <polyline class="graph-line graph-line-gyro" [attr.points]="graphPoints(gyroscopeGraph, 180)"></polyline>
+              </svg>
+              <div class="graph-caption"><span>Rotation rate</span><span>{{ liveGyroscopeMagnitude | number: '1.0-0' }}°/s</span></div>
+            </div>
+            <ng-template #gyroWaiting><p class="sensor-unavailable">Waiting for rotation data</p></ng-template>
+          </section>
         </div>
       </div>
     </section>

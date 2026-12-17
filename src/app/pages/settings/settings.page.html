@@ -16,10 +16,10 @@
     </header>
 
     <section class="account-card" *ngIf="currentUser; else signInCard">
-      <div class="account-avatar">{{ currentUser.name.slice(0, 1).toUpperCase() }}</div>
+      <div class="account-avatar">{{ currentUser.username.slice(0, 1).toUpperCase() }}</div>
       <div class="account-copy">
-        <strong>{{ currentUser.name }}</strong>
-        <span>{{ currentUser.email }}</span>
+        <strong>@{{ currentUser.username }}</strong>
+        <span>{{ currentUser.name }} · {{ currentUser.email }}</span>
       </div>
       <ion-button fill="clear" size="small" (click)="onAccountAction()">Sign out</ion-button>
     </section>
@@ -28,11 +28,38 @@
         <div class="account-avatar"><ion-icon name="person-outline"></ion-icon></div>
         <div class="account-copy">
           <strong>Join the road community</strong>
-          <span>Sign in to share alerts with other road users.</span>
+          <span>Sign in with email or username to share alerts.</span>
         </div>
         <ion-button fill="outline" size="small" (click)="onAccountAction()">Sign in</ion-button>
       </section>
     </ng-template>
+
+    <section class="settings-section profile-section" *ngIf="currentUser">
+      <div class="section-title"><ion-icon name="at-outline"></ion-icon><h2>Username</h2></div>
+      <div class="settings-card profile-card">
+        <p>Your unique username appears on your community posts. You can sign in with it or your private email.</p>
+        <div class="username-editor">
+          <span aria-hidden="true">@</span>
+          <ion-input
+            name="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="off"
+            maxlength="30"
+            [(ngModel)]="usernameDraft"
+            aria-label="Username"
+          ></ion-input>
+          <ion-button
+            size="small"
+            (click)="updateUsername()"
+            [disabled]="isUpdatingUsername || !usernameDraft.trim() || usernameDraft.trim().toLowerCase() === currentUser.username"
+          >
+            {{ isUpdatingUsername ? 'Saving' : 'Save' }}
+          </ion-button>
+        </div>
+        <small>3-30 characters: letters, numbers, periods, and underscores.</small>
+      </div>
+    </section>
 
     <section class="settings-section">
       <div class="section-title"><ion-icon name="color-palette-outline"></ion-icon><h2>Appearance</h2></div>

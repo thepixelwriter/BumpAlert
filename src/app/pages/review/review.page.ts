@@ -14,6 +14,7 @@ import {
   countXCharacters,
 } from '../../services/grievance-share.service';
 import { LiveAcceleration, LiveGyroscope, LiveLocation, LocationServicesState, PermissionState, SensorDetectionService } from '../../services/sensor-detection.service';
+import { vibrationMagnitudeG } from '../../services/sensor-math';
 import { MapNavigationService } from '../../services/map-navigation.service';
 
 const DISPLAY_ANOMALY_THRESHOLD_G = 1.8;
@@ -145,7 +146,7 @@ export class ReviewPage implements OnInit, OnDestroy {
     this.accelerationSub = this.sensorDetection.liveAcceleration$.subscribe((acceleration) => {
       this.acceleration = acceleration;
       this.accelerationGraph = this.pushGraphValue(this.accelerationGraph, this.accelerationMagnitude(acceleration), 20);
-      this.vibrationGraph = this.pushGraphValue(this.vibrationGraph, this.vibrationMagnitude(acceleration), 5);
+      this.vibrationGraph = this.pushGraphValue(this.vibrationGraph, vibrationMagnitudeG(acceleration), 5);
     });
     this.locationSub = this.sensorDetection.liveLocation$.subscribe((location) => {
       this.liveLocation = location;
@@ -213,6 +214,14 @@ export class ReviewPage implements OnInit, OnDestroy {
     return countXCharacters(this.shareText);
   }
 
+  get liveVibrationG(): number {
+    return this.vibrationGraph[this.vibrationGraph.length - 1] ?? 0;
+  }
+
+  get liveGyroscopeMagnitude(): number {
+    return this.gyroscope ? this.gyroscopeMagnitude(this.gyroscope) : 0;
+  }
+
   get shareWarnings(): string[] {
     if (!this.shareDraft) {
       return [];
@@ -235,9 +244,15 @@ export class ReviewPage implements OnInit, OnDestroy {
 
   graphPoints(samples: number[], maxValue: number): string {
     const width = 640;
-    const height = 150;
+    const height = 120;
+    const padding = 10;
+    const plotHeight = height - padding * 2;
     const step = width / Math.max(samples.length - 1, 1);
-    return samples.map((sample, index) => `${(index * step).toFixed(1)},${(height - (Math.min(Math.abs(sample), maxValue) / maxValue) * 125 - 12).toFixed(1)}`).join(' ');
+    return samples.map((sample, index) => {
+      const normalized = Math.min(Math.abs(sample), maxValue) / maxValue;
+      const y = height - padding - normalized * plotHeight;
+      return `${(index * step).toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
   }
 
   private pushGraphValue(samples: number[], value: number, maxValue: number): number[] {
@@ -246,10 +261,6 @@ export class ReviewPage implements OnInit, OnDestroy {
 
   private accelerationMagnitude(value: LiveAcceleration): number {
     return Math.sqrt(value.x ** 2 + value.y ** 2 + value.z ** 2);
-  }
-
-  private vibrationMagnitude(value: LiveAcceleration): number {
-    return Math.abs(this.accelerationMagnitude(value) - 9.80665);
   }
 
   private gyroscopeMagnitude(value: LiveGyroscope): number {

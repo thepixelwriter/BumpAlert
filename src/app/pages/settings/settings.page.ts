@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { firstValueFrom, Subscription } from 'rxjs';
@@ -26,6 +27,8 @@ export class SettingsPage implements OnInit, OnDestroy {
   permissionState: PermissionState = 'unknown';
   isSensingActive = false;
   currentUser: AuthUser | null = null;
+  usernameDraft = '';
+  isUpdatingUsername = false;
   appVersion = '1.2.0';
   buildNumber = '2026.08.21';
 
@@ -33,6 +36,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   private accelSub?: Subscription;
   private permSub?: Subscription;
   private vehicleModeSub?: Subscription;
+  private accountSub?: Subscription;
 
   constructor(
     private readonly telemetryService: TelemetryService,
@@ -49,6 +53,16 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.selectedTheme = savedTheme === 'night' ? 'night' : 'day';
     this.onThemeChange(this.selectedTheme);
     this.currentUser = this.auth.currentUser;
+    this.usernameDraft = this.currentUser?.username ?? '';
+    this.accountSub = this.auth.session$.subscribe((session) => {
+      const previousUserId = this.currentUser?.id;
+      this.currentUser = session?.user ?? null;
+      if (!session) {
+        this.usernameDraft = '';
+      } else if (previousUserId !== session.user.id || !this.usernameDraft) {
+        this.usernameDraft = session.user.username;
+      }
+    });
     this.isSensingActive = this.sensorDetection.isListening;
     this.vehicleModeSub = this.sensorDetection.vehicleMode$.subscribe((mode) => {
       this.vehicleMode = mode;
@@ -79,6 +93,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.accelSub?.unsubscribe();
     this.permSub?.unsubscribe();
     this.vehicleModeSub?.unsubscribe();
+    this.accountSub?.unsubscribe();
   }
 
   onThemeChange(theme: 'day' | 'night'): void {
@@ -151,6 +166,26 @@ export class SettingsPage implements OnInit, OnDestroy {
     await this.router.navigateByUrl('/auth');
   }
 
+  async updateUsername(): Promise<void> {
+    const username = this.usernameDraft.trim();
+    if (!/^[A-Za-z0-9._]{3,30}$/.test(username)) {
+      await this.presentToast('Use 3-30 letters, numbers, periods, or underscores.');
+      return;
+    }
+
+    this.isUpdatingUsername = true;
+    try {
+      const user = await this.auth.updateUsername(username);
+      this.currentUser = user;
+      this.usernameDraft = user.username;
+      await this.presentToast(`Your username is now @${user.username}.`);
+    } catch (error) {
+      await this.presentToast(this.getErrorMessage(error));
+    } finally {
+      this.isUpdatingUsername = false;
+    }
+  }
+
   async exportTelemetryJson(): Promise<void> {
     const reports = await firstValueFrom(this.telemetryService.rawReports$);
     const payload = JSON.stringify(reports, null, 2);
@@ -191,7 +226,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     const title = type === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
     const message =
       type === 'privacy'
-        ? 'BumpAlert detects road impacts on your device. Location is only shared when you choose to publish a community post; public posts show an approximate location and rounded event time alongside your display name. Posts already shared remain public until removed.'
+        ? 'BumpAlert detects road impacts on your device. Location is only shared when you choose to publish a community post; public posts show your unique username, an approximate location, and a rounded event time. Posts already shared remain public until removed.'
         : 'BumpAlert is an open civic assistance tool. Telemetry reports help map road infrastructure quality for civic authorities (PWD, NHAI, MoRTH). Always ride safely and maintain focus on the road.';
 
     const alert = await this.alertCtrl.create({
@@ -205,5 +240,19 @@ export class SettingsPage implements OnInit, OnDestroy {
   private async presentToast(message: string): Promise<void> {
     const toast = await this.toastCtrl.create({ message, duration: 2000, position: 'bottom' });
     await toast.present();
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error;
+      const serverMessage = body && typeof body === 'object' && 'error' in body ? body.error : null;
+      if (typeof serverMessage === 'string') {
+        return serverMessage;
+      }
+      if (error.status === 0) {
+        return 'Could not reach BumpAlert. Check your connection and try again.';
+      }
+    }
+    return error instanceof Error ? error.message : 'The username could not be updated.';
   }
 }

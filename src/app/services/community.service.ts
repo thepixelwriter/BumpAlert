@@ -7,7 +7,7 @@ import { HazardSeverity } from '../models/pothole-report.model';
 
 export interface CommunityPost {
   id: string;
-  authorName: string;
+  authorUsername: string;
   caption: string;
   latitude: number;
   longitude: number;

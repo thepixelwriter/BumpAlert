@@ -7,9 +7,9 @@ import { App } from '@capacitor/app';
 import { AlertController } from '@ionic/angular';
 import { PotholeReport, HazardSeverity } from '../models/pothole-report.model';
 import { BackgroundBumpDetection } from './background-bump-detection';
+import { calculateGForce, extractAcceleration, type LiveAcceleration } from './sensor-math';
 
-/** Standard gravity, used as the baseline to subtract from raw accelerometer readings. */
-const GRAVITY_G = 9.80665;
+export type { LiveAcceleration } from './sensor-math';
 
 export type VehicleMode = 'bike' | 'car';
 
@@ -31,12 +31,6 @@ const ELEVATION_WINDOW_MS = 10000;
 
 export type PermissionState = 'granted' | 'denied' | 'prompt' | 'not-required' | 'unknown';
 export type LocationServicesState = 'enabled' | 'disabled' | 'unknown';
-
-export interface LiveAcceleration {
-  x: number;
-  y: number;
-  z: number;
-}
 
 /** Angular velocity around the device axes, in degrees per second. */
 export interface LiveGyroscope {
@@ -371,10 +365,13 @@ export class SensorDetectionService implements OnDestroy {
   }
 
   private handleAccelEvent(event: AccelListenerEvent): void {
-    const axes = this.extractAxes(event);
+    const axes = extractAcceleration(event);
+    if (!axes) {
+      return;
+    }
     this.liveAccelerationSubject.next(axes);
 
-    const gForce = this.calculateGForce(event, axes);
+    const gForce = calculateGForce(event);
     this.liveGForceSubject.next(gForce < 0.05 ? 0 : gForce);
 
     const now = Date.now();
@@ -391,55 +388,6 @@ export class SensorDetectionService implements OnDestroy {
 
     this.lastDetectionAt = now;
     void this.captureDetection(gForce, severity);
-  }
-
-  /** Calculates G-Force delta using full 3D vector magnitude for any device orientation. */
-  private calculateGForce(event: AccelListenerEvent, axes: LiveAcceleration): number {
-    // 1. If linear acceleration (gravity excluded) is directly provided:
-    if (
-      event.acceleration &&
-      (typeof event.acceleration.x === 'number' ||
-        typeof event.acceleration.y === 'number' ||
-        typeof event.acceleration.z === 'number')
-    ) {
-      const ax = event.acceleration.x ?? 0;
-      const ay = event.acceleration.y ?? 0;
-      const az = event.acceleration.z ?? 0;
-      const magnitude = Math.sqrt(ax * ax + ay * ay + az * az);
-      return Math.round((magnitude / GRAVITY_G) * 100) / 100;
-    }
-
-    // 2. If gravity-inclusive acceleration is provided:
-    if (
-      event.accelerationIncludingGravity &&
-      (typeof event.accelerationIncludingGravity.x === 'number' ||
-        typeof event.accelerationIncludingGravity.y === 'number' ||
-        typeof event.accelerationIncludingGravity.z === 'number')
-    ) {
-      const gx = event.accelerationIncludingGravity.x ?? 0;
-      const gy = event.accelerationIncludingGravity.y ?? 0;
-      const gz = event.accelerationIncludingGravity.z ?? 0;
-      const totalMag = Math.sqrt(gx * gx + gy * gy + gz * gz);
-      const delta = Math.abs(totalMag - GRAVITY_G) / GRAVITY_G;
-      return Math.round(delta * 100) / 100;
-    }
-
-    // Fallback:
-    const mag = Math.sqrt(axes.x * axes.x + axes.y * axes.y + axes.z * axes.z);
-    return Math.round((Math.abs(mag - GRAVITY_G) / GRAVITY_G) * 100) / 100;
-  }
-
-  /** X/Y/Z axes for live telemetry readout. */
-  private extractAxes(event: AccelListenerEvent): LiveAcceleration {
-    const src =
-      event.accelerationIncludingGravity?.z != null
-        ? event.accelerationIncludingGravity
-        : event.acceleration;
-    return {
-      x: Math.round((src?.x ?? 0) * 100) / 100,
-      y: Math.round((src?.y ?? 0) * 100) / 100,
-      z: Math.round((src?.z ?? 0) * 100) / 100,
-    };
   }
 
   /** Converts G-Force reading into severity classification. */

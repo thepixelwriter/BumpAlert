@@ -5,7 +5,7 @@
       <span>BumpAlert</span>
     </div>
     <ion-buttons slot="end">
-      <ion-button *ngIf="currentUser" class="account-button" (click)="signOut()" [attr.aria-label]="'Sign out ' + currentUser.name">
+      <ion-button *ngIf="currentUser" class="account-button" (click)="signOut()" [attr.aria-label]="'Sign out @' + currentUser.username">
         <span class="account-avatar">{{ initials }}</span>
       </ion-button>
       <ion-button *ngIf="!currentUser" class="sign-in-button" routerLink="/auth">Sign in</ion-button>
@@ -17,15 +17,12 @@
   <main class="community-layout">
     <header class="feed-heading">
       <p class="eyebrow">ROAD COMMUNITY</p>
-      <h1>Better roads,<br />one alert at a time.</h1>
-      <p>Share what you notice. Help the next person travel safer.</p>
+      <h1>Community feed</h1>
     </header>
 
     <section class="ride-card" [class.ride-card-active]="detectionEnabled" aria-live="polite">
       <div class="ride-card-copy">
         <span class="live-status"><i [class.live-status-on]="detectionEnabled"></i>{{ detectionEnabled ? 'LIVE MONITORING' : 'MONITORING PAUSED' }}</span>
-        <h2>{{ detectionEnabled ? 'Your ride is being monitored' : 'Start road monitoring' }}</h2>
-        <p>{{ detectionEnabled ? 'Impact detection runs quietly while you travel.' : 'Turn on sensing to record road anomalies as you go.' }}</p>
       </div>
       <div class="ride-card-action">
         <span class="ride-impact"><strong>{{ liveGForce | number: '1.2-2' }}</strong><small>G</small></span>
@@ -58,19 +55,19 @@
           <strong>{{ report.severity | titlecase }} road impact</strong>
           <span>{{ report.gForce | number: '1.1-1' }} G · {{ report.timestamp | date: 'shortTime' }}</span>
         </div>
-        <ion-button size="small" fill="outline" (click)="openPublishPreview(report)" [disabled]="!canShareReports">
+        <ion-button size="small" fill="outline" (click)="openPublishPreview(report)" [disabled]="isMovingTooFast">
           <ion-icon slot="start" name="add-outline"></ion-icon>
           Post
         </ion-button>
       </article>
-      <p class="safety-note" *ngIf="!canShareReports">Posting is enabled while stopped, with a recent GPS reading.</p>
+      <p class="safety-note" *ngIf="isMovingTooFast">Posting is paused while your recent GPS reading shows you moving. Stop first.</p>
+      <p class="safety-note" *ngIf="!isMovingTooFast">Publish after stopping. If GPS speed is unavailable, confirm in the post preview.</p>
     </section>
 
     <section class="feed-section">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">FROM THE ROAD</p>
-          <h2>Community updates</h2>
+          <h2>Latest road updates</h2>
         </div>
         <ion-button class="refresh-button" fill="clear" (click)="loadFeed()" [disabled]="isLoading" aria-label="Refresh community updates">
           <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
@@ -91,9 +88,9 @@
       <ng-container *ngIf="!isLoading && !loadError">
         <article class="community-post" *ngFor="let post of posts; trackBy: trackPost">
           <header class="post-header">
-            <div class="post-avatar" aria-hidden="true">{{ post.authorName.slice(0, 1).toUpperCase() }}</div>
+            <div class="post-avatar" aria-hidden="true">{{ post.authorUsername.slice(0, 1).toUpperCase() }}</div>
             <div class="post-author">
-              <strong>{{ post.authorName }}</strong>
+              <strong>@{{ post.authorUsername }}</strong>
               <span>{{ reportAge(post.timestamp) }}</span>
             </div>
             <span class="post-label">ROAD UPDATE</span>
@@ -135,7 +132,7 @@
           <div class="empty-feed-icon"><ion-icon name="navigate-outline"></ion-icon></div>
           <h3>The road feed starts here</h3>
           <p>When you or another road user posts an alert, it will show up here with an approximate location.</p>
-          <ion-button *ngIf="reportsToShare.length" fill="solid" (click)="openPublishPreview(reportsToShare[0])" [disabled]="!canShareReports">
+          <ion-button *ngIf="reportsToShare.length" fill="solid" (click)="openPublishPreview(reportsToShare[0])" [disabled]="isMovingTooFast">
             Share your first alert
           </ion-button>
         </div>
@@ -143,7 +140,7 @@
 
       <aside class="privacy-note">
         <ion-icon name="shield-checkmark-outline"></ion-icon>
-        <span>Community posts show your display name and an approximate area. Exact coordinates stay private.</span>
+        <span>Community posts show your unique username and an approximate area. Exact coordinates stay private.</span>
       </aside>
     </section>
   </main>
@@ -175,9 +172,15 @@
         ></ion-textarea>
         <div class="public-visibility-note">
           <ion-icon name="information-circle-outline"></ion-icon>
-          <span>Visible to the community: your display name, this impact, an approximate area (about 100 m), and a time rounded to 15 minutes. Your precise coordinates are not stored in the public post.</span>
+          <span>Visible to the community: your @username, this impact, an approximate area (about 100 m), and a time rounded to 15 minutes. Your precise coordinates are not stored in the public post.</span>
         </div>
-        <ion-button expand="block" (click)="publishToCommunity()" [disabled]="isPublishing || !canShareReports">
+        <p class="post-safety-message" role="status">{{ postSafetyMessage }}</p>
+        <ion-item class="safety-confirmation" lines="none">
+          <ion-checkbox slot="start" [(ngModel)]="safeToPostConfirmed" [disabled]="isPublishing || isMovingTooFast">
+            I confirm I am safely stopped
+          </ion-checkbox>
+        </ion-item>
+        <ion-button expand="block" (click)="publishToCommunity()" [disabled]="isPublishing || !canPublishCommunityPost">
           <ion-spinner *ngIf="isPublishing" name="crescent"></ion-spinner>
           <span *ngIf="!isPublishing">Post to BumpAlert</span>
         </ion-button>

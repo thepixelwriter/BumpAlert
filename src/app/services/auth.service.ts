@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-endpoint';
 
 export interface AuthUser {
   id: string;
   name: string;
+  username: string;
   email: string;
   provider: string;
   googleId: string | null;
@@ -33,6 +34,8 @@ function isAuthSession(value: unknown): value is AuthSession {
     typeof user.id === 'string' &&
     'name' in user &&
     typeof user.name === 'string' &&
+    'username' in user &&
+    typeof user.username === 'string' &&
     'email' in user &&
     typeof user.email === 'string' &&
     'provider' in user &&
@@ -58,20 +61,39 @@ export class AuthService {
     return this.sessionSubject.value?.token ?? null;
   }
 
-  async login(email: string, password: string): Promise<AuthUser> {
+  async login(identifier: string, password: string): Promise<AuthUser> {
     const response = await firstValueFrom(
-      this.http.post<AuthResponse>(`${API_BASE_URL}/auth/login`, { email, password }),
+      this.http.post<AuthResponse>(`${API_BASE_URL}/auth/login`, { identifier, password }),
     );
     this.saveSession(response);
     return response.user;
   }
 
-  async register(name: string, email: string, password: string): Promise<AuthUser> {
+  async register(name: string, username: string, email: string, password: string): Promise<AuthUser> {
     const response = await firstValueFrom(
-      this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, { name, email, password }),
+      this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, { name, username, email, password }),
     );
     this.saveSession(response);
     return response.user;
+  }
+
+  async updateUsername(username: string): Promise<AuthUser> {
+    const session = this.sessionSubject.value;
+    if (!session) {
+      throw new Error('Sign in before changing your username.');
+    }
+
+    const response = await firstValueFrom(
+      this.http.patch<{ username: string }>(`${API_BASE_URL}/auth/username`, { username }, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${session.token}` }),
+      }),
+    );
+    const updatedSession = {
+      ...session,
+      user: { ...session.user, username: response.username },
+    };
+    this.saveSession(updatedSession);
+    return updatedSession.user;
   }
 
   signOut(): void {

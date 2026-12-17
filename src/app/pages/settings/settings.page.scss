@@ -136,6 +136,56 @@
   padding: 2px 14px;
 }
 
+.profile-card {
+  padding: 13px;
+
+  > p {
+    margin: 0 0 11px;
+    color: var(--ion-color-step-400);
+    font-size: 0.73rem;
+    line-height: 1.45;
+  }
+
+  > small {
+    display: block;
+    margin-top: 8px;
+    color: var(--ion-color-step-400);
+    font-size: 0.67rem;
+  }
+}
+
+.username-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 7px 5px 11px;
+  border: 1px solid var(--app-border-color);
+  border-radius: 11px;
+  background: var(--app-surface-2);
+
+  > span {
+    color: var(--ion-color-primary);
+    font-size: 0.93rem;
+    font-weight: 700;
+  }
+
+  ion-input {
+    flex: 1;
+    min-width: 0;
+    --padding-start: 0;
+    --padding-end: 0;
+    --background: transparent;
+    font-size: 0.82rem;
+  }
+
+  ion-button {
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: 0.72rem;
+  }
+}
+
 .setting-row {
   display: flex;
   align-items: center;

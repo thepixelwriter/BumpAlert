@@ -31,6 +31,7 @@ export class CommunityPage implements OnInit, OnDestroy {
   publishPreviewOpen = false;
   publishReport: PotholeReport | null = null;
   publishCaption = '';
+  safeToPostConfirmed = false;
   safetyNow = Date.now();
 
   private readonly subscriptions = new Subscription();
@@ -78,13 +79,40 @@ export class CommunityPage implements OnInit, OnDestroy {
     void this.loadFeed();
   }
 
-  get canShareReports(): boolean {
+  get currentSpeedKph(): number | null {
     const location = this.liveLocation;
-    return location?.speed !== null &&
-      location?.speed !== undefined &&
-      location.observedAt !== undefined &&
-      this.safetyNow - location.observedAt <= 10000 &&
-      location.speed * 3.6 <= 5;
+    if (
+      location?.speed === null ||
+      location?.speed === undefined ||
+      location.observedAt === undefined ||
+      this.safetyNow - location.observedAt > 10000
+    ) {
+      return null;
+    }
+    return location.speed * 3.6;
+  }
+
+  get isMovingTooFast(): boolean {
+    return (this.currentSpeedKph ?? 0) > 5;
+  }
+
+  get canShareReports(): boolean {
+    const speed = this.currentSpeedKph;
+    return speed !== null && speed <= 5;
+  }
+
+  get canPublishCommunityPost(): boolean {
+    return this.safeToPostConfirmed && !this.isMovingTooFast;
+  }
+
+  get postSafetyMessage(): string {
+    if (this.isMovingTooFast) {
+      return 'Posting is paused while your recent GPS reading shows you moving. Stop before publishing.';
+    }
+    if (!this.canShareReports) {
+      return 'Speed could not be verified. Only continue after confirming you are safely stopped.';
+    }
+    return 'Please confirm you are safely stopped before publishing.';
   }
 
   get reportsToShare(): PotholeReport[] {
@@ -94,12 +122,7 @@ export class CommunityPage implements OnInit, OnDestroy {
   }
 
   get initials(): string {
-    return this.currentUser?.name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join('') ?? '';
+    return this.currentUser?.username.slice(0, 1).toUpperCase() ?? '';
   }
 
   async loadFeed(): Promise<void> {
@@ -149,12 +172,13 @@ export class CommunityPage implements OnInit, OnDestroy {
       void this.router.navigateByUrl('/auth');
       return;
     }
-    if (!this.canShareReports) {
-      void this.presentToast('Posting is available when you are stopped and have a fresh GPS reading.');
+    if (this.isMovingTooFast) {
+      void this.presentToast('Stop before publishing a road update.');
       return;
     }
     this.publishReport = report;
     this.publishCaption = '';
+    this.safeToPostConfirmed = false;
     this.publishPreviewOpen = true;
   }
 
@@ -164,11 +188,21 @@ export class CommunityPage implements OnInit, OnDestroy {
     }
     this.publishPreviewOpen = false;
     this.publishReport = null;
+    this.safeToPostConfirmed = false;
   }
 
   async publishToCommunity(): Promise<void> {
     const report = this.publishReport;
-    if (!report || !this.currentUser || !this.canShareReports || this.isPublishing) {
+    const user = this.currentUser;
+    if (!report || !user || this.isPublishing) {
+      return;
+    }
+    if (this.isMovingTooFast) {
+      await this.presentToast('Stop before publishing a road update.');
+      return;
+    }
+    if (!this.safeToPostConfirmed) {
+      await this.presentToast('Confirm that you are safely stopped before posting.');
       return;
     }
 
@@ -185,8 +219,9 @@ export class CommunityPage implements OnInit, OnDestroy {
       this.telemetry.markShared([report.id]);
       this.publishPreviewOpen = false;
       this.publishReport = null;
+      this.safeToPostConfirmed = false;
       await this.loadFeed();
-      await this.presentToast('Road update posted. Your account name and approximate area are visible to the community.');
+      await this.presentToast(`Road update posted as @${user.username}.`);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.auth.signOut();

@@ -20,6 +20,20 @@
       <form (ngSubmit)="submit()" #authForm="ngForm">
         <ion-item class="auth-field" lines="none" *ngIf="mode === 'register'">
           <ion-input
+            name="username"
+            label="Username"
+            labelPlacement="stacked"
+            autocomplete="username"
+            autocapitalize="off"
+            minlength="3"
+            maxlength="30"
+            pattern="[A-Za-z0-9._]{3,30}"
+            [(ngModel)]="username"
+            required
+          ></ion-input>
+        </ion-item>
+        <ion-item class="auth-field" lines="none" *ngIf="mode === 'register'">
+          <ion-input
             name="name"
             label="Display name"
             labelPlacement="stacked"
@@ -30,7 +44,19 @@
             required
           ></ion-input>
         </ion-item>
-        <ion-item class="auth-field" lines="none">
+        <ion-item class="auth-field" lines="none" *ngIf="mode === 'login'">
+          <ion-input
+            name="identifier"
+            label="Email or username"
+            labelPlacement="stacked"
+            type="text"
+            autocomplete="username"
+            autocapitalize="off"
+            [(ngModel)]="identifier"
+            required
+          ></ion-input>
+        </ion-item>
+        <ion-item class="auth-field" lines="none" *ngIf="mode === 'register'">
           <ion-input
             name="email"
             label="Email"
@@ -55,7 +81,7 @@
         </ion-item>
 
         <p class="auth-error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</p>
-        <p class="auth-privacy">Your display name will appear on community posts. Your precise location is rounded before anything is published.</p>
+        <p class="auth-privacy">Your unique @username appears on community posts. Your email stays private, and shared locations are approximate.</p>
 
         <ion-button expand="block" type="submit" [disabled]="isSubmitting || !authForm.valid">
           <ion-spinner *ngIf="isSubmitting" name="crescent"></ion-spinner>
