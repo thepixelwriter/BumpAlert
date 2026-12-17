@@ -1,23 +1,45 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Capacitor } from '@capacitor/core';
+import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 import { Geolocation, type Position } from '@capacitor/geolocation';
 import { GeocodeResult, RouteResult } from '../models/map.model';
 import { GoogleMapsLoaderService } from './google-maps-loader.service';
+import { SensorDetectionService } from './sensor-detection.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class MapNavigationService implements OnDestroy {
   private watchId: string | null = null;
+  private trackingRequested = false;
+  private readonly locationServicesSub: Subscription;
 
   private readonly currentPositionSubject = new BehaviorSubject<Position | null>(null);
   /** Latest known GPS fix, driving the map viewport and route progress. */
   readonly currentPosition$: Observable<Position | null> = this.currentPositionSubject.asObservable();
 
-  constructor(private readonly googleMapsLoader: GoogleMapsLoaderService) {}
+  constructor(
+    private readonly googleMapsLoader: GoogleMapsLoaderService,
+    private readonly sensorDetection: SensorDetectionService,
+  ) {
+    this.locationServicesSub = this.sensorDetection.locationServicesState$.subscribe((state) => {
+      if (
+        this.trackingRequested &&
+        !this.watchId &&
+        Capacitor.getPlatform() === 'android' &&
+        state === 'enabled'
+      ) {
+        void this.startTracking();
+      }
+    });
+  }
 
   async startTracking(): Promise<void> {
-    if (this.watchId) {
+    this.trackingRequested = true;
+    if (
+      this.watchId ||
+      (Capacitor.getPlatform() === 'android' && this.sensorDetection.locationServicesState === 'disabled')
+    ) {
       return;
     }
     this.watchId = await Geolocation.watchPosition(
@@ -35,6 +57,7 @@ export class MapNavigationService implements OnDestroy {
   }
 
   async stopTracking(): Promise<void> {
+    this.trackingRequested = false;
     if (this.watchId) {
       await Geolocation.clearWatch({ id: this.watchId });
       this.watchId = null;
@@ -193,6 +216,7 @@ export class MapNavigationService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.locationServicesSub.unsubscribe();
     void this.stopTracking();
   }
 }

@@ -121,8 +121,8 @@ export class DashboardPage implements OnInit, OnDestroy {
       )
       .subscribe((results) => (this.toResults = results));
 
-    await this.mapNavigation.startTracking();
     await this.sensorDetection.startListening();
+    await this.mapNavigation.startTracking();
   }
 
   /** Ionic keeps the page in the DOM while hidden, so the map needs a resize nudge on (re)entry. */

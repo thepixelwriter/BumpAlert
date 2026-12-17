@@ -83,6 +83,7 @@ describe('ReviewPage status and fallback labels', () => {
         liveLocation$: { subscribe: () => ({ unsubscribe: () => undefined }) },
         motionPermissionState$: { subscribe: () => ({ unsubscribe: () => undefined }) },
         locationPermissionState$: { subscribe: () => ({ unsubscribe: () => undefined }) },
+        locationServicesState$: { subscribe: () => ({ unsubscribe: () => undefined }) },
         liveGForce$: { subscribe: () => ({ unsubscribe: () => undefined }) },
         liveGyroscope$: { subscribe: () => ({ unsubscribe: () => undefined }) },
         liveAcceleration$: { subscribe: () => ({ unsubscribe: () => undefined }) },
@@ -100,6 +101,8 @@ describe('ReviewPage status and fallback labels', () => {
 
     page.liveLocation = { latitude: 28.431127, longitude: 77.502203, accuracy: 12 } as any;
     expect(page.locationStatus).toBe('GPS Active');
+    page.locationServicesState = 'disabled';
+    expect(page.locationStatus).toBe('GPS off');
   });
 
   it('allows report actions only with a fresh GPS speed at or below 5 km/h', () => {

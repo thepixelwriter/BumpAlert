@@ -170,13 +170,12 @@ export class MapPage implements OnInit, OnDestroy {
         }
       });
 
-    await this.mapNavigation.startTracking();
-
     // Only auto-start if permission is not required (Android / non-iOS)
     this.requiresMotionPermission = this.sensorDetection.needsMotionPermissionPrompt();
     if (!this.requiresMotionPermission) {
       await this.startRide();
     }
+    await this.mapNavigation.startTracking();
     // On iOS: show permission banner — user must tap "Enable Sensing" button
   }
 

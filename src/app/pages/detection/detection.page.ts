@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { SensorDetectionService, PermissionState, LiveAcceleration, LiveLocation } from '../../services/sensor-detection.service';
+import { SensorDetectionService, PermissionState, LiveAcceleration, LiveLocation, LocationServicesState } from '../../services/sensor-detection.service';
 import { WakeLockService } from '../../services/wake-lock.service';
 import { PotholeReport } from '../../models/pothole-report.model';
 
@@ -40,6 +40,7 @@ export class DetectionPage implements OnInit, OnDestroy {
 
   motionPermission: PermissionState = 'unknown';
   locationPermission: PermissionState = 'unknown';
+  locationServicesState: LocationServicesState = 'unknown';
 
   mildCount = 0;
   severeCount = 0;
@@ -54,6 +55,7 @@ export class DetectionPage implements OnInit, OnDestroy {
   private motionPermSub?: Subscription;
   private locationSub?: Subscription;
   private locationPermSub?: Subscription;
+  private locationServicesSub?: Subscription;
   private wakeLockSub?: Subscription;
 
   private readonly orientationQuery = window.matchMedia('(orientation: landscape)');
@@ -108,19 +110,23 @@ export class DetectionPage implements OnInit, OnDestroy {
     this.locationPermSub = this.sensorDetection.locationPermissionState$.subscribe((state) => {
       this.locationPermission = state;
     });
+    this.locationServicesSub = this.sensorDetection.locationServicesState$.subscribe((state) => {
+      this.locationServicesState = state;
+    });
 
     void this.sensorDetection.refreshLocationPermissionState();
-    void this.sensorDetection.startLocationWatch();
 
     // Detection screen is the app's default/home tab, so start listening immediately -
     // unless this browser needs a user gesture to grant motion permission first (iOS Safari).
     if (this.sensorDetection.needsMotionPermissionPrompt()) {
+      await this.sensorDetection.startLocationWatch();
       this.awaitingMotionPermission = true;
       this.motionPermission = 'prompt';
       this.statusMessage = 'Tap "Enable Motion Access" below to allow bump detection.';
       return;
     }
     await this.toggleDetection(true);
+    await this.sensorDetection.startLocationWatch();
   }
 
   async ngOnDestroy(): Promise<void> {
@@ -132,6 +138,7 @@ export class DetectionPage implements OnInit, OnDestroy {
     this.motionPermSub?.unsubscribe();
     this.locationSub?.unsubscribe();
     this.locationPermSub?.unsubscribe();
+    this.locationServicesSub?.unsubscribe();
     this.wakeLockSub?.unsubscribe();
     await this.sensorDetection.stopListening();
     await this.sensorDetection.stopLocationWatch();
@@ -240,5 +247,16 @@ export class DetectionPage implements OnInit, OnDestroy {
       default:
         return 'medium';
     }
+  }
+
+  get locationStatusLabel(): string {
+    if (this.locationServicesState === 'disabled') {
+      return 'GPS off';
+    }
+    return this.permissionLabel(this.locationPermission);
+  }
+
+  get locationStatusColor(): string {
+    return this.locationServicesState === 'disabled' ? 'warning' : this.permissionColor(this.locationPermission);
   }
 }

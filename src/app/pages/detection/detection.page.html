@@ -38,7 +38,7 @@
               </div>
               <div class="permission-chip">
                 <span>Location</span>
-                <ion-badge [color]="permissionColor(locationPermission)">{{ permissionLabel(locationPermission) }}</ion-badge>
+                <ion-badge [color]="locationStatusColor">{{ locationStatusLabel }}</ion-badge>
               </div>
               <div class="permission-chip" *ngIf="wakeLockSupported">
                 <span>Screen lock</span>

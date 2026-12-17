@@ -13,7 +13,7 @@ import {
   buildShareCaption,
   countXCharacters,
 } from '../../services/grievance-share.service';
-import { LiveAcceleration, LiveGyroscope, LiveLocation, PermissionState, SensorDetectionService } from '../../services/sensor-detection.service';
+import { LiveAcceleration, LiveGyroscope, LiveLocation, LocationServicesState, PermissionState, SensorDetectionService } from '../../services/sensor-detection.service';
 import { MapNavigationService } from '../../services/map-navigation.service';
 
 const DISPLAY_ANOMALY_THRESHOLD_G = 1.8;
@@ -56,6 +56,7 @@ export class ReviewPage implements OnInit, OnDestroy {
   liveLocation: LiveLocation | null = null;
   motionPermission: PermissionState = 'unknown';
   locationPermission: PermissionState = 'unknown';
+  locationServicesState: LocationServicesState = 'unknown';
   isSharing = false;
   isCreatingShareDraft = false;
   sharePreviewOpen = false;
@@ -81,6 +82,7 @@ export class ReviewPage implements OnInit, OnDestroy {
   private locationSub?: Subscription;
   private permissionSub?: Subscription;
   private locationPermissionSub?: Subscription;
+  private locationServicesSub?: Subscription;
   private impactPulseTimer?: ReturnType<typeof setTimeout>;
   private locationLookupToken = 0;
   private lastLocationLookupAt = 0;
@@ -98,7 +100,7 @@ export class ReviewPage implements OnInit, OnDestroy {
     private readonly mapNavigation: MapNavigationService,
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.safetyTimer = setInterval(() => {
       this.safetyNow = Date.now();
     }, 1000);
@@ -156,8 +158,11 @@ export class ReviewPage implements OnInit, OnDestroy {
     this.locationPermissionSub = this.sensorDetection.locationPermissionState$.subscribe((state) => {
       this.locationPermission = state;
     });
-    void this.sensorDetection.startListening();
-    void this.sensorDetection.startLocationWatch();
+    this.locationServicesSub = this.sensorDetection.locationServicesState$.subscribe((state) => {
+      this.locationServicesState = state;
+    });
+    await this.sensorDetection.startListening();
+    await this.sensorDetection.startLocationWatch();
     void this.sensorDetection.refreshLocationPermissionState();
   }
 
@@ -170,6 +175,7 @@ export class ReviewPage implements OnInit, OnDestroy {
     this.locationSub?.unsubscribe();
     this.permissionSub?.unsubscribe();
     this.locationPermissionSub?.unsubscribe();
+    this.locationServicesSub?.unsubscribe();
     this.compassSub?.unsubscribe();
     if (this.impactPulseTimer) {
       clearTimeout(this.impactPulseTimer);
@@ -301,6 +307,9 @@ export class ReviewPage implements OnInit, OnDestroy {
   }
 
   get locationStatus(): string {
+    if (this.locationServicesState === 'disabled') {
+      return 'GPS off';
+    }
     if (this.liveLocation) {
       return 'GPS Active';
     }

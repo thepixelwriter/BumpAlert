@@ -1,5 +1,6 @@
 import { ApplicationRef, Injectable } from '@angular/core';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
+import { Capacitor } from '@capacitor/core';
 import { AlertController } from '@ionic/angular';
 import { concat, interval } from 'rxjs';
 import { first } from 'rxjs/operators';
@@ -10,8 +11,8 @@ const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 /**
  * The Angular service worker caches the app shell aggressively and only swaps in a new
  * version on its own schedule, so without this a deployed change can sit unseen on a
- * device until the PWA happens to restart at the right moment. This polls for updates
- * and prompts the user to reload as soon as one is ready.
+ * device until the PWA happens to restart at the right moment. This polls for browser
+ * updates and prompts the user to reload; native Android updates are delivered by APK.
  */
 @Injectable({
   providedIn: 'root',
@@ -24,7 +25,7 @@ export class PwaUpdateService {
   ) {}
 
   init(): void {
-    if (!this.swUpdate.isEnabled) {
+    if (Capacitor.isNativePlatform() || !this.swUpdate.isEnabled) {
       return;
     }
 

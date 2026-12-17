@@ -112,6 +112,11 @@ body.day-mode ion-tab-bar {
   --background: rgba(244, 247, 248, 0.94);
 }
 
+body.day-mode .map-control-button {
+  --background: #ffffff;
+  --color: #24323a;
+}
+
 ion-modal.share-modal {
   .share-card-content { --background: #0e131b; }
   .share-map-preview { width: 100%; height: 240px; object-fit: cover; background: #17202c; }

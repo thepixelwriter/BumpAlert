@@ -17,8 +17,10 @@ export interface BackgroundBumpReport {
  * iOS suspend this kind of background work entirely, so there is no equivalent on those platforms.
  */
 export interface BackgroundBumpDetectionPlugin {
-  start(options?: { vehicleMode: VehicleMode }): Promise<void>;
+  start(options?: { vehicleMode: VehicleMode }): Promise<{ locationEnabled: boolean }>;
   stop(): Promise<void>;
+  isLocationEnabled(): Promise<{ locationEnabled: boolean }>;
+  openLocationSettings(): Promise<void>;
   /** Reads and clears whatever bumps the native service captured since the last drain. */
   drainReports(): Promise<{ reports: BackgroundBumpReport[] }>;
 }

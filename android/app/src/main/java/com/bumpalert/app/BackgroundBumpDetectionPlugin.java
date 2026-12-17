@@ -1,8 +1,11 @@
 package com.bumpalert.app;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.location.LocationManager;
 import android.os.Build;
+import android.provider.Settings;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -87,12 +90,43 @@ public class BackgroundBumpDetectionPlugin extends Plugin {
         Intent intent = new Intent(getContext(), BumpDetectionService.class);
         String vehicleMode = call.getString("vehicleMode", "bike");
         intent.putExtra(BumpDetectionService.VEHICLE_MODE_EXTRA, "car".equals(vehicleMode) ? "car" : "bike");
+        boolean locationEnabled = isLocationEnabled();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getContext().startForegroundService(intent);
         } else {
             getContext().startService(intent);
         }
-        call.resolve();
+        JSObject result = new JSObject();
+        result.put("locationEnabled", locationEnabled);
+        call.resolve(result);
+    }
+
+    private boolean isLocationEnabled() {
+        LocationManager locationManager = (LocationManager) getContext().getSystemService(android.content.Context.LOCATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return locationManager.isLocationEnabled();
+        }
+        return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            || locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+    }
+
+    @PluginMethod
+    public void isLocationEnabled(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("locationEnabled", isLocationEnabled());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openLocationSettings(PluginCall call) {
+        Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (ActivityNotFoundException | SecurityException error) {
+            call.reject("Unable to open Android Location settings: " + error.getMessage());
+        }
     }
 
     @PluginMethod

@@ -96,12 +96,12 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: rgba(245, 247, 250, 0.94);
+  background: var(--app-surface-1);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-radius: 18px;
   box-shadow: 0 18px 30px rgba(15, 23, 42, 0.2);
-  border: 1px solid rgba(15, 23, 42, 0.05);
+  border: var(--app-border-subtle);
 }
 
 .summary-icon-wrap {
@@ -126,7 +126,7 @@
 }
 
 .summary-title {
-  color: #1f2937;
+  color: var(--ion-text-color);
   font-weight: 800;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
@@ -134,7 +134,7 @@
 }
 
 .summary-meta {
-  color: rgba(31, 41, 55, 0.7);
+  color: var(--ion-color-step-400);
   font-size: 0.82rem;
   margin-top: 2px;
   line-height: 1.4;
@@ -142,8 +142,15 @@
 
 .summary-action {
   flex-shrink: 0;
-  background: rgba(148, 163, 184, 0.12);
-  color: #1f2937;
+  background: var(--app-surface-2);
+  color: var(--ion-text-color);
+}
+
+.map-control-button {
+  --background: var(--app-surface-1);
+  --color: var(--ion-text-color);
+  --background-activated: var(--app-surface-hover);
+  --box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
 .map-container {
@@ -203,7 +210,8 @@
   }
 
   ion-item {
-    --background: rgba(240, 244, 250, 0.9);
+    --background: var(--app-surface-2);
+    --color: var(--ion-text-color);
     --border-radius: 12px;
     --min-height: 54px;
     margin-bottom: 8px;

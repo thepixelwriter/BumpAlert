@@ -4,6 +4,7 @@ import { Motion, type AccelListenerEvent } from '@capacitor/motion';
 import { Geolocation } from '@capacitor/geolocation';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { AlertController } from '@ionic/angular';
 import { PotholeReport, HazardSeverity } from '../models/pothole-report.model';
 import { BackgroundBumpDetection } from './background-bump-detection';
 
@@ -29,6 +30,7 @@ const CAR_MOTION_WINDOW_MS = 550;
 const ELEVATION_WINDOW_MS = 10000;
 
 export type PermissionState = 'granted' | 'denied' | 'prompt' | 'not-required' | 'unknown';
+export type LocationServicesState = 'enabled' | 'disabled' | 'unknown';
 
 export interface LiveAcceleration {
   x: number;
@@ -101,10 +103,18 @@ export class SensorDetectionService implements OnDestroy {
   private readonly locationPermissionSubject = new BehaviorSubject<PermissionState>('unknown');
   readonly locationPermissionState$: Observable<PermissionState> = this.locationPermissionSubject.asObservable();
 
+  private readonly locationServicesStateSubject = new BehaviorSubject<LocationServicesState>('unknown');
+  readonly locationServicesState$: Observable<LocationServicesState> = this.locationServicesStateSubject.asObservable();
+
   private listening = false;
+  private locationSettingsPromptShown = false;
 
   get vehicleMode(): VehicleMode {
     return this.vehicleModeSubject.value;
+  }
+
+  get locationServicesState(): LocationServicesState {
+    return this.locationServicesStateSubject.value;
   }
 
   setVehicleMode(mode: VehicleMode): void {
@@ -118,10 +128,9 @@ export class SensorDetectionService implements OnDestroy {
     }
   }
 
-  constructor() {
+  constructor(private readonly alertController: AlertController) {
     this.restoreStoredReports();
-    // Bumps captured natively while minimized only surface once the app is foregrounded again.
-    void App.addListener('resume', () => void this.drainNativeBackgroundReports());
+    void App.addListener('resume', () => void this.handleAppResume());
   }
 
   /** Only Android can keep sampling the accelerometer/GPS while minimized - see BumpDetectionService.java. */
@@ -149,6 +158,28 @@ export class SensorDetectionService implements OnDestroy {
       this.potholeDetectedSubject.next(newReports[newReports.length - 1]);
     } catch (error) {
       console.warn('BumpAlert: unable to drain background-detected reports', error);
+    }
+  }
+
+  private async handleAppResume(): Promise<void> {
+    await this.drainNativeBackgroundReports();
+    if (!this.isBackgroundDetectionSupported()) {
+      return;
+    }
+
+    try {
+      const { locationEnabled } = await BackgroundBumpDetection.isLocationEnabled();
+      if (locationEnabled && this.listening) {
+        const result = await BackgroundBumpDetection.start({ vehicleMode: this.vehicleMode });
+        this.locationServicesStateSubject.next(result.locationEnabled ? 'enabled' : 'disabled');
+        if (result.locationEnabled) {
+          await this.startLocationWatch();
+        }
+      } else {
+        this.locationServicesStateSubject.next(locationEnabled ? 'enabled' : 'disabled');
+      }
+    } catch (error) {
+      console.warn('BumpAlert: unable to refresh Android Location Services state', error);
     }
   }
 
@@ -185,10 +216,42 @@ export class SensorDetectionService implements OnDestroy {
 
     if (this.isBackgroundDetectionSupported()) {
       try {
-        await BackgroundBumpDetection.start({ vehicleMode: this.vehicleMode });
+        const { locationEnabled } = await BackgroundBumpDetection.start({ vehicleMode: this.vehicleMode });
+        this.locationServicesStateSubject.next(locationEnabled ? 'enabled' : 'disabled');
+        if (!locationEnabled) {
+          await this.promptToEnableLocationServices();
+        }
       } catch (error) {
         console.warn('BumpAlert: unable to start background bump detection', error);
       }
+    }
+  }
+
+  private async promptToEnableLocationServices(): Promise<void> {
+    if (this.locationSettingsPromptShown) {
+      return;
+    }
+    this.locationSettingsPromptShown = true;
+
+    try {
+      const alert = await this.alertController.create({
+        header: 'Location Services are off',
+        message: 'BumpAlert can detect motion without GPS, but reports need Location Services for accurate coordinates.',
+        buttons: [
+          { text: 'Continue without GPS', role: 'cancel' },
+          {
+            text: 'Open settings',
+            handler: () => {
+              void BackgroundBumpDetection.openLocationSettings().catch((error) => {
+                console.warn('BumpAlert: unable to open Android Location settings', error);
+              });
+            },
+          },
+        ],
+      });
+      await alert.present();
+    } catch (error) {
+      console.warn('BumpAlert: unable to display the Android Location Services prompt', error);
     }
   }
 
@@ -257,6 +320,9 @@ export class SensorDetectionService implements OnDestroy {
     if (this.locationWatchId) {
       return;
     }
+    if (this.isBackgroundDetectionSupported() && this.locationServicesStateSubject.value === 'disabled') {
+      return;
+    }
     try {
       this.locationWatchId = await Geolocation.watchPosition(
         { enableHighAccuracy: true, timeout: 10000 },
@@ -265,6 +331,7 @@ export class SensorDetectionService implements OnDestroy {
             return;
           }
           this.locationPermissionSubject.next('granted');
+          this.locationServicesStateSubject.next('enabled');
           this.liveLocationSubject.next({
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,

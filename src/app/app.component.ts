@@ -11,17 +11,41 @@ import { PwaUpdateService } from './services/pwa-update.service';
 })
 export class AppComponent {
   constructor(private readonly pwaUpdate: PwaUpdateService) {
+    const theme = localStorage.getItem('bumpalert_theme') === 'day' ? 'day' : 'night';
+    this.applyTheme(theme);
     this.pwaUpdate.init();
-    this.configureNativeStatusBar();
+    this.disableNativeServiceWorker();
+    this.configureNativeStatusBar(theme);
   }
 
-  private configureNativeStatusBar(): void {
+  private applyTheme(theme: 'day' | 'night'): void {
+    document.body.classList.toggle('day-mode', theme === 'day');
+    document.body.classList.toggle('dark', theme === 'night');
+  }
+
+  private configureNativeStatusBar(theme: 'day' | 'night'): void {
     if (!Capacitor.isNativePlatform()) return;
 
-    // Prevent fullscreen WebView controls from being placed under the
-    // Dynamic Island while retaining an edge-to-edge map canvas below it.
-    void StatusBar.setOverlaysWebView({ overlay: false });
-    void StatusBar.setBackgroundColor({ color: '#071e28' });
-    void StatusBar.setStyle({ style: Style.Light });
+    void StatusBar.setOverlaysWebView({ overlay: false }).catch((error) => {
+      console.warn('BumpAlert: unable to configure native status bar layout', error);
+    });
+    void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#071e28' : '#f4f7f8' }).catch((error) => {
+      console.warn('BumpAlert: unable to configure native status bar color', error);
+    });
+    void StatusBar.setStyle({ style: theme === 'night' ? Style.Dark : Style.Light }).catch((error) => {
+      console.warn('BumpAlert: unable to configure native status bar icons', error);
+    });
+  }
+
+  private disableNativeServiceWorker(): void {
+    if (!Capacitor.isNativePlatform() || !('serviceWorker' in navigator)) {
+      return;
+    }
+
+    void navigator.serviceWorker.getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+      .catch((error) => {
+        console.warn('BumpAlert: unable to unregister the native service worker', error);
+      });
   }
 }

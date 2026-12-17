@@ -41,14 +41,14 @@
   </div>
 
   <ion-fab vertical="top" horizontal="end" slot="fixed">
-    <ion-fab-button size="small" color="light" (click)="goToTripSummary()">
+    <ion-fab-button size="small" class="map-control-button" (click)="goToTripSummary()">
       <ion-icon name="list-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>
 
   <!-- Floating buttons: recenter on my location + open from/to search -->
   <ion-fab vertical="bottom" horizontal="end" slot="fixed" class="map-fabs">
-    <ion-fab-button size="small" color="light" (click)="locateMe()">
+    <ion-fab-button size="small" class="map-control-button" (click)="locateMe()">
       <ion-icon name="locate-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>

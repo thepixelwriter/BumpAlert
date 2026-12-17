@@ -1,4 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { Subscription } from 'rxjs';
 import { ToastController, AlertController } from '@ionic/angular';
 import { TelemetryService } from '../../services/telemetry.service';
@@ -91,6 +93,14 @@ export class SettingsPage implements OnInit, OnDestroy {
     localStorage.setItem('bumpalert_theme', theme);
     document.body.classList.toggle('day-mode', theme === 'day');
     document.body.classList.toggle('dark', theme === 'night');
+    if (Capacitor.isNativePlatform()) {
+      void StatusBar.setBackgroundColor({ color: theme === 'night' ? '#071e28' : '#f4f7f8' }).catch((error) => {
+        console.warn('BumpAlert: unable to update native status bar color', error);
+      });
+      void StatusBar.setStyle({ style: theme === 'night' ? Style.Dark : Style.Light }).catch((error) => {
+        console.warn('BumpAlert: unable to update native status bar icons', error);
+      });
+    }
   }
 
   onWakeLockToggle(): void {
